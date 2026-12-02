@@ -146,11 +146,22 @@ casesRouter.get(
         scoreOutcome: schema.bgvCases.scoreOutcome,
         submittedAt: schema.bgvCases.submittedAt,
         updatedAt: schema.bgvCases.updatedAt,
-        documentCompletion: sql`COALESCE(
-          (SELECT COUNT(*) FROM ${schema.documents} WHERE ${schema.documents.caseId} = ${schema.bgvCases.id} AND ${schema.documents.status} != 'MISSING') * 100 /
-          NULLIF((SELECT COUNT(*) FROM ${schema.documentRequirements} WHERE ${schema.documentRequirements.packageId} = ${schema.bgvCases.packageId} AND ${schema.documentRequirements.isMandatory} = true), 0),
+        // Same rule as the case detail and submission readiness: the share of
+        // the package's MANDATORY requirements that have a usable upload.
+        // Optional uploads and extra rows must never push this past 100%.
+        documentCompletion: sql`LEAST(100, COALESCE(
+          (SELECT COUNT(DISTINCT dr.id)
+             FROM ${schema.documentRequirements} dr
+             JOIN ${schema.documents} d ON d.requirement_id = dr.id
+            WHERE dr.package_id = ${schema.bgvCases.packageId}
+              AND dr.is_mandatory = true
+              AND d.case_id = ${schema.bgvCases.id}
+              AND d.current_version_id IS NOT NULL
+              AND d.status NOT IN ('MISSING', 'REJECTED', 'CLARIFICATION_REQUIRED')) * 100 /
+          NULLIF((SELECT COUNT(*) FROM ${schema.documentRequirements} dr2
+                   WHERE dr2.package_id = ${schema.bgvCases.packageId} AND dr2.is_mandatory = true), 0),
           0
-        )`,
+        ))`,
         openClarificationCount: sql`COALESCE((
           SELECT COUNT(*) FROM ${schema.clarificationRequests}
           WHERE ${schema.clarificationRequests.caseId} = ${schema.bgvCases.id}
@@ -465,13 +476,14 @@ casesRouter.get(
             ? Math.round(((totalProfileFields - readiness.missing.profileFields.length) / totalProfileFields) * 100)
             : 0,
         },
-        documentCompletion: {
-          completed: totalDocuments - readiness.missing.documents.length,
-          total: totalDocuments,
-          percentage: totalDocuments > 0
-            ? Math.round(((totalDocuments - readiness.missing.documents.length) / totalDocuments) * 100)
-            : 0,
-        },
+        documentCompletion: (() => {
+          const completed = Math.min(totalDocuments, Math.max(0, totalDocuments - readiness.missing.documents.length));
+          return {
+            completed,
+            total: totalDocuments,
+            percentage: totalDocuments > 0 ? Math.round((completed / totalDocuments) * 100) : 0,
+          };
+        })(),
         profileValues: profileValues.map((row) => ({
           fieldKey: row.fieldKey,
           valueText: row.valueText,
