@@ -22,7 +22,7 @@ const staffLinks = [{ to: "/ops", label: "Cases", icon: LayoutDashboard }];
 const adminLinks = [
   { to: "/admin/users", label: "Users", icon: Users },
   { to: "/admin/packages", label: "Packages", icon: FileCheck2 },
-  { to: "/admin/config", label: "Configuration", icon: Settings },
+  { to: "/admin/config", label: "Settings", icon: Settings },
 ];
 
 const accountLinks = [

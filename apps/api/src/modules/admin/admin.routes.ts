@@ -20,7 +20,7 @@ import { conflict, forbidden, notFound, validationError } from "../../lib/errors
 import { newId } from "../../lib/ids.js";
 import { recordAudit } from "../../services/audit.service.js";
 import { queueNotification } from "../../services/notification.service.js";
-import { clearConfigCache } from "../../services/config.service.js";
+import { clearConfigCache, validateConfigValue } from "../../services/config.service.js";
 import { TERMINAL_CASE_STATUSES, USER_ROLES, permanentDeleteUserSchema } from "@checkiq/contracts";
 import { rm } from "node:fs/promises";
 import { getLogger } from "../../lib/logger.js";
@@ -1252,6 +1252,9 @@ adminRouter.patch(
       .where(eq(schema.systemConfig.key, param(req, "key")))
       .limit(1);
     if (!existing) throw notFound("Configuration key not found");
+    if (existing.isSecret) throw forbidden("This setting cannot be changed from the console");
+    const problem = validateConfigValue(existing.key, existing.valueType, req.body.value);
+    if (problem) throw validationError(problem);
 
     await db.transaction(async (tx) => {
       await tx

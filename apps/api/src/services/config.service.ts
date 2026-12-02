@@ -58,6 +58,47 @@ export async function getConfigValues(keys: string[]): Promise<Record<string, st
   return output;
 }
 
+/** Extra rules for individual keys, on top of the type check. */
+const KEY_RULES: Record<string, (value: string) => string | null> = {
+  "email_verification.token_ttl_minutes": (value) =>
+    Number(value) >= 5 && Number(value) <= 1440 && Number.isInteger(Number(value))
+      ? null
+      : "The code lifetime must be a whole number of minutes between 5 and 1440 (24 hours).",
+  "support.contact_email": (value) =>
+    value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? null : "Enter a valid email address, or leave it empty.",
+  "candidate_id.pattern": (value) => {
+    if (value === "") return "The Candidate ID rule cannot be empty.";
+    try {
+      new RegExp(value);
+      return null;
+    } catch {
+      return "The Candidate ID rule is not a valid pattern.";
+    }
+  },
+};
+
+/**
+ * Checks a value an administrator wants to save. Returns a message to show
+ * when it is not acceptable, so a typo ("yes" for an on/off setting, "abc"
+ * for a number) is refused instead of silently changing behaviour.
+ */
+export function validateConfigValue(key: string, valueType: string, value: string): string | null {
+  if (valueType === "BOOLEAN" && value !== "true" && value !== "false") {
+    return "This setting can only be turned on or off.";
+  }
+  if (valueType === "NUMBER" && value !== "" && !Number.isFinite(Number(value))) {
+    return "This setting must be a number.";
+  }
+  if (valueType === "JSON" && value !== "") {
+    try {
+      JSON.parse(value);
+    } catch {
+      return "This setting is not in a valid format.";
+    }
+  }
+  return KEY_RULES[key]?.(value) ?? null;
+}
+
 export async function getStringConfig(key: string, fallback: string): Promise<string> {
   const entry = await getConfigEntry(key);
   if (!entry || entry.value === "") return fallback;
