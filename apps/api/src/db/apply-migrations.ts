@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import mysql from "mysql2/promise";
 import type { RowDataPacket } from "mysql2";
+import { databaseSslOptions } from "../config.js";
 
 /**
  * Migration application, shared by the CLI runner and the test setup.
@@ -55,6 +56,7 @@ async function readMigrations(migrationsFolder: string): Promise<MigrationFile[]
 export async function applyMigrations(
   databaseUrl: string,
   migrationsFolder: string,
+  sslSetting?: boolean,
 ): Promise<string[]> {
   const files = await readMigrations(migrationsFolder);
   const applied: string[] = [];
@@ -64,7 +66,7 @@ export async function applyMigrations(
     timezone: "Z",
     supportBigNumbers: true,
     decimalNumbers: true,
-    ssl: databaseUrl.includes("aivencloud.com") ? { rejectUnauthorized: false } : undefined,
+    ssl: databaseSslOptions(databaseUrl, sslSetting),
   });
 
   try {

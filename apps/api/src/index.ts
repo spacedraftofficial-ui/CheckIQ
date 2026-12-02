@@ -19,7 +19,7 @@ async function main(): Promise<void> {
 
   // Run migrations on startup
   try {
-    const applied = await applyMigrations(config.DATABASE_URL, defaultMigrationsFolder());
+    const applied = await applyMigrations(config.DATABASE_URL, defaultMigrationsFolder(), config.DATABASE_SSL);
     logger.info({ applied: applied.length }, "Migrations applied");
   } catch (err) {
     logger.error({ err }, "Migrations failed");

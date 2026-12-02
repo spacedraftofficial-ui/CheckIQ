@@ -51,6 +51,8 @@ const envSchema = z.object({
 
   DATABASE_URL: z.string().min(1, { error: "DATABASE_URL is required" }),
   DATABASE_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(10),
+  /** Encrypt the database connection. Unset = automatic (on for Aiven only). */
+  DATABASE_SSL: booleanFromString.optional(),
 
   JWT_ACCESS_SECRET: z.string().min(32, { error: "JWT_ACCESS_SECRET must be at least 32 characters" }),
   JWT_ISSUER: z.string().default("checkiq"),
@@ -121,6 +123,21 @@ export function seedAdminPasswordAllowed(nodeEnv: string, password: string): boo
   return nodeEnv !== "production" || (password !== DEFAULT_SEED_ADMIN_PASSWORD && password.length >= 12);
 }
 
+/**
+ * TLS options for the MySQL connection. An explicit DATABASE_SSL wins; when it
+ * is unset, only Aiven URLs are encrypted (the previous behaviour). A
+ * self-hosted MySQL reached over the internet should set DATABASE_SSL=true.
+ * The certificate is not verified: self-hosted MySQL uses an auto-generated,
+ * self-signed certificate, the same situation as the Aiven setup before.
+ */
+export function databaseSslOptions(
+  url: string,
+  configured: boolean | undefined,
+): { rejectUnauthorized: false } | undefined {
+  const enabled = configured ?? url.includes("aivencloud.com");
+  return enabled ? { rejectUnauthorized: false } : undefined;
+}
+
 function loadEnvFile(): void {
   // Node's built-in .env loader. No third-party dotenv dependency.
   // Candidates are tried in order; the first readable file wins. Values already
@@ -154,9 +171,25 @@ let cached: AppConfig | undefined;
 export function parseEnvironment(raw: NodeJS.ProcessEnv): AppConfig {
   // A variable left empty in the hosting panel means "not set": use the
   // default instead of failing (an empty number or switch used to stop startup).
-  const environment = Object.fromEntries(
+  const environment: Record<string, string | undefined> = Object.fromEntries(
     Object.entries(raw).filter(([, value]) => value === undefined || value.trim() !== ""),
   );
+
+  // The break-glass switch is easy to misread as "the reset password" and get
+  // a password typed into it. A bad value here must never take the whole site
+  // down: treat it as off and say why. (The value itself is never logged.)
+  const resetSwitch = environment.SEED_ADMIN_RESET_PASSWORD;
+  if (resetSwitch !== undefined) {
+    const word = resetSwitch.trim().toLowerCase();
+    if (!TRUE_WORDS.has(word) && !FALSE_WORDS.has(word)) {
+      console.warn(
+        "[warn] SEED_ADMIN_RESET_PASSWORD must be true or false; it was ignored (treated as off). " +
+          "Put the new password in SEED_ADMIN_PASSWORD and set SEED_ADMIN_RESET_PASSWORD=true.",
+      );
+      delete environment.SEED_ADMIN_RESET_PASSWORD;
+    }
+  }
+
   const parsed = envSchema.safeParse(environment);
   if (!parsed.success) {
     const issues = parsed.error.issues

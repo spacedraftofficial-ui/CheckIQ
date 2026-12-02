@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { hash } from "@node-rs/argon2";
 import {
   DEFAULT_SEED_ADMIN_PASSWORD,
+  databaseSslOptions,
   getConfig,
   parseEnvironment,
   seedAdminPasswordAllowed,
@@ -31,6 +32,11 @@ describe("environment settings typed into a hosting panel", () => {
     const config = parseEnvironment({ ...base, SMTP_PORT: "", TRUST_PROXY: "  ", SEED_ADMIN_RESET_PASSWORD: "" });
     expect(config.SMTP_PORT).toBe(587);
     expect(config.TRUST_PROXY).toBeUndefined();
+    expect(config.SEED_ADMIN_RESET_PASSWORD).toBe(false);
+  });
+
+  it("does not refuse to start when a password is typed into the reset switch", () => {
+    const config = parseEnvironment({ ...base, SEED_ADMIN_RESET_PASSWORD: "MyNew!Passw0rd2026" });
     expect(config.SEED_ADMIN_RESET_PASSWORD).toBe(false);
   });
 
@@ -93,6 +99,26 @@ describe("seed administrator password", () => {
   it("keeps the default usable in development and test", () => {
     expect(seedAdminPasswordAllowed("development", DEFAULT_SEED_ADMIN_PASSWORD)).toBe(true);
     expect(seedAdminPasswordAllowed("test", DEFAULT_SEED_ADMIN_PASSWORD)).toBe(true);
+  });
+});
+
+describe("database connection encryption", () => {
+  it("keeps encrypting Aiven automatically", () => {
+    expect(databaseSslOptions("mysql://u:p@x.aivencloud.com:1/db", undefined)).toEqual({ rejectUnauthorized: false });
+  });
+
+  it("encrypts a self-hosted database when DATABASE_SSL=true", () => {
+    expect(databaseSslOptions("mysql://u:p@203.0.113.5:3306/checkiq", true)).toEqual({ rejectUnauthorized: false });
+  });
+
+  it("leaves a local database unencrypted unless asked", () => {
+    expect(databaseSslOptions("mysql://u:p@127.0.0.1:3306/checkiq", undefined)).toBeUndefined();
+  });
+
+  it("reads DATABASE_SSL from the environment", () => {
+    const base = { DATABASE_URL: "mysql://u:p@h:1/d", JWT_ACCESS_SECRET: "a".repeat(40), PII_ENCRYPTION_KEY: "b".repeat(40) };
+    expect(parseEnvironment({ ...base, DATABASE_SSL: "true" }).DATABASE_SSL).toBe(true);
+    expect(parseEnvironment(base).DATABASE_SSL).toBeUndefined();
   });
 });
 

@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import mysql from "mysql2/promise";
 import type { RowDataPacket } from "mysql2";
-import { getConfig } from "../config.js";
+import { databaseSslOptions, getConfig } from "../config.js";
 import { getLogger } from "../lib/logger.js";
 
 /**
@@ -73,6 +73,7 @@ async function main(): Promise<void> {
     timezone: "Z",
     supportBigNumbers: true,
     decimalNumbers: true,
+    ssl: databaseSslOptions(config.DATABASE_URL, config.DATABASE_SSL),
   });
 
   try {

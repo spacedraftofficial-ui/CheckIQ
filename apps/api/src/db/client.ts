@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
-import { getConfig } from "../config.js";
+import { databaseSslOptions, getConfig } from "../config.js";
 import * as schema from "./schema/index.js";
 
 export type Database = ReturnType<typeof createDatabase>;
@@ -8,8 +8,7 @@ export type DatabaseClient = Database["db"];
 
 let instance: Database | undefined;
 
-export function createDatabase(url: string, poolSize: number) {
-  const isAiven = url.includes("aivencloud.com");
+export function createDatabase(url: string, poolSize: number, sslSetting?: boolean) {
   const pool = mysql.createPool({
     uri: url,
     connectionLimit: poolSize,
@@ -19,7 +18,7 @@ export function createDatabase(url: string, poolSize: number) {
     dateStrings: false,
     supportBigNumbers: true,
     decimalNumbers: true,
-    ssl: isAiven ? { rejectUnauthorized: false } : undefined,
+    ssl: databaseSslOptions(url, sslSetting),
   });
   const db = drizzle(pool, { schema, mode: "default" });
   return { pool, db };
@@ -28,7 +27,7 @@ export function createDatabase(url: string, poolSize: number) {
 export function getDatabase(): Database {
   if (instance) return instance;
   const config = getConfig();
-  instance = createDatabase(config.DATABASE_URL, config.DATABASE_POOL_SIZE);
+  instance = createDatabase(config.DATABASE_URL, config.DATABASE_POOL_SIZE, config.DATABASE_SSL);
   return instance;
 }
 
