@@ -52,7 +52,7 @@ export function PageHero({
   children?: ReactNode;
 }) {
   return (
-    <header className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-blue-50 via-white to-violet-50 px-5 py-6 shadow-sm ring-1 ring-blue-100 sm:px-8 sm:py-8">
+    <header className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-blue-50 via-white to-violet-50 px-4 py-5 shadow-sm ring-1 ring-blue-100 sm:px-8 sm:py-8">
       <div className="absolute -right-16 -top-24 -z-10 h-64 w-64 rounded-full bg-blue-200/50 blur-3xl" aria-hidden="true" />
       <div className="absolute -bottom-24 left-1/4 -z-10 h-56 w-56 rounded-full bg-violet-200/50 blur-3xl" aria-hidden="true" />
       {back ? (
@@ -65,18 +65,25 @@ export function PageHero({
         </Link>
       ) : null}
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-start gap-4">
-          <IconChip icon={icon} accent={accent} size="lg" />
+        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+          <span className="sm:hidden">
+            <IconChip icon={icon} accent={accent} size="md" />
+          </span>
+          <span className="hidden sm:block">
+            <IconChip icon={icon} accent={accent} size="lg" />
+          </span>
           <div className="min-w-0">
             {eyebrow ? (
               <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">{eyebrow}</p>
             ) : null}
-            <h1 className="mt-0.5 break-words text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
+            <h1 className="mt-0.5 break-words text-xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
             {description ? <div className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600">{description}</div> : null}
             {children ? <div className="mt-3 flex flex-wrap items-center gap-2">{children}</div> : null}
           </div>
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2 lg:justify-end">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-wrap items-center gap-2 max-sm:[&>a]:flex-1 max-sm:[&>button]:flex-1 lg:justify-end">{actions}</div>
+        ) : null}
       </div>
     </header>
   );
@@ -112,12 +119,17 @@ export function StatTile({
   const body = (
     <>
       <div className={`h-1.5 bg-gradient-to-r ${a.bar}`} aria-hidden="true" />
-      <div className="flex items-center justify-between gap-3 p-4">
+      <div className="flex items-start justify-between gap-2 p-3 sm:items-center sm:gap-3 sm:p-4">
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-slate-500">{label}</p>
-          <p className="mt-1 text-2xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-3xl">{value}</p>
+          <p className="text-[11px] font-semibold leading-snug text-slate-500 sm:text-xs">{label}</p>
+          <p className="mt-1 text-xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-3xl">{value}</p>
         </div>
-        <IconChip icon={icon} accent={accent} />
+        <span className="hidden sm:block">
+          <IconChip icon={icon} accent={accent} />
+        </span>
+        <span className="sm:hidden">
+          <IconChip icon={icon} accent={accent} size="sm" />
+        </span>
       </div>
     </>
   );
@@ -201,7 +213,7 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-200">
+    <div role="tablist" aria-label={label} className="flex w-full rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-200 sm:inline-flex sm:w-auto">
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -211,7 +223,7 @@ export function Segmented<T extends string>({
             role="tab"
             aria-selected={selected}
             onClick={() => onChange(option.value)}
-            className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition ${
+            className={`flex-1 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition sm:flex-none ${
               selected
                 ? "bg-gradient-to-r from-blue-600 to-violet-500 text-white shadow-md shadow-blue-500/25"
                 : "text-slate-600 hover:bg-slate-50 hover:text-blue-700"

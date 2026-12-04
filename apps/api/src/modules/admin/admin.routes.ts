@@ -224,7 +224,7 @@ adminRouter.get(
     if (!user) throw notFound("User not found");
 
     const [profile] = await db
-      .select({ id: schema.candidateProfiles.id })
+      .select({ id: schema.candidateProfiles.id, candidateId: schema.candidateProfiles.candidateId })
       .from(schema.candidateProfiles)
       .where(eq(schema.candidateProfiles.userId, user.id))
       .limit(1);
@@ -295,6 +295,7 @@ adminRouter.get(
       data: {
         id: user.id,
         email: user.email,
+        candidateId: profile?.candidateId ?? null,
         fullName: user.fullName,
         mobile: user.mobile,
         isActive: user.isActive,

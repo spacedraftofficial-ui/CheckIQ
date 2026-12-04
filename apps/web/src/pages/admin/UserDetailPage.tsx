@@ -10,6 +10,7 @@ import { PageHero, SectionHeading, accentFor } from "../../components/StaffUI";
 interface UserDetail {
   id: string;
   email: string;
+  candidateId: string | null;
   fullName: string;
   mobile: string;
   isActive: boolean;
@@ -292,8 +293,8 @@ export function UserDetailPage() {
         </div>
       ) : null}
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Detail label="Candidate ID" value={data.email} />
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {data.candidateId ? <Detail label="Candidate ID" value={data.candidateId} /> : null}
         <Detail label="Email verified" value={data.isEmailVerified ? "Yes" : "No"} />
         <Detail label="Last signed in" value={data.lastLoginAt ? new Date(data.lastLoginAt).toLocaleString() : "Never"} />
         <Detail label="Account created" value={new Date(data.createdAt).toLocaleDateString()} />
@@ -412,8 +413,8 @@ export function UserDetailPage() {
                 <tr className="whitespace-nowrap">
                   <th scope="col" className="px-3 py-2">Case</th>
                   <th scope="col" className="px-3 py-2">Status</th>
-                  <th scope="col" className="px-3 py-2">Submitted</th>
-                  <th scope="col" className="px-3 py-2">Created</th>
+                  <th scope="col" className="hidden px-3 py-2 sm:table-cell">Submitted</th>
+                  <th scope="col" className="hidden px-3 py-2 sm:table-cell">Created</th>
                   <th scope="col" className="px-3 py-2" />
                 </tr>
               </thead>
@@ -426,10 +427,10 @@ export function UserDetailPage() {
                     <td className="px-3 py-2">
                       <StatusBadge tone="neutral">{c.status.replace(/_/g, " ").toLowerCase()}</StatusBadge>
                     </td>
-                    <td className="px-3 py-2 text-ink-600">
+                    <td className="hidden px-3 py-2 text-ink-600 sm:table-cell">
                       {c.submittedAt ? new Date(c.submittedAt).toLocaleDateString() : "—"}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-500">
+                    <td className="hidden whitespace-nowrap px-3 py-2 text-xs text-slate-500 sm:table-cell">
                       {new Date(c.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                     </td>
                     <td className="px-3 py-2 text-right">
@@ -459,16 +460,15 @@ export function UserDetailPage() {
           <ol className="mt-3 space-y-3 border-l border-ink-200 pl-4">
             {data.auditTrail.map((event) => (
               <li key={event.id}>
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <p className="text-sm font-medium text-ink-900">
-                    <ShieldCheck className="inline h-3 w-3 text-ink-400" aria-hidden={true} />{" "}
-                    {event.action}
+                <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+                  <p className="min-w-0 break-words text-sm font-semibold text-slate-900">
+                    {event.action.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase())}
                   </p>
-                  <span className="text-xs text-ink-500">
-                    {new Date(event.createdAt).toLocaleString()}
+                  <span className="shrink-0 text-xs text-slate-500">
+                    {new Date(event.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-ink-500">
+                <p className="mt-0.5 text-xs text-slate-500">
                   {event.actorName ?? "System"}
                   {event.actorRole ? ` (${event.actorRole})` : ""}
                 </p>
@@ -489,9 +489,9 @@ export function UserDetailPage() {
 
 function Detail({ label, value }: { label: string; value: string }) {
   return (
-    <div className="card p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-500">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-ink-900 break-words">{value}</p>
+    <div className="card p-3 sm:p-4">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">{label}</p>
+      <p className="mt-1 break-words text-sm font-semibold text-slate-900">{value}</p>
     </div>
   );
 }

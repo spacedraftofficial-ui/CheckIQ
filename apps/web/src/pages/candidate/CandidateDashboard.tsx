@@ -205,49 +205,49 @@ export function CandidateDashboard() {
       </header>
 
       {/* Insight cards */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
         <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-100">
           <div className="h-1.5 bg-gradient-to-r from-blue-600 to-violet-500" aria-hidden="true" />
-          <div className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-md shadow-violet-500/25">
+          <div className="p-3 sm:p-5">
+            <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl sm:h-12 sm:w-12 sm:rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-md shadow-violet-500/25">
                 <FileText className="h-5 w-5" aria-hidden="true" />
               </span>
-              <span className="text-3xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-4xl">
+              <span className="text-2xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-4xl">
                 {data.documents.length}
               </span>
             </div>
-            <p className="mt-4 text-sm font-medium text-slate-500">Documents required</p>
+            <p className="mt-2 text-[11px] font-medium leading-snug text-slate-500 sm:mt-4 sm:text-sm">Documents required</p>
           </div>
         </div>
 
         <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-orange-100">
           <div className="h-1.5 bg-gradient-to-r from-amber-400 to-orange-500" aria-hidden="true" />
-          <div className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-orange-500/25">
+          <div className="p-3 sm:p-5">
+            <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl sm:h-12 sm:w-12 sm:rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-orange-500/25">
                 <FileClock className="h-5 w-5" aria-hidden="true" />
               </span>
-              <span className="text-3xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-4xl">
+              <span className="text-2xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-4xl">
                 {needAttention}
               </span>
             </div>
-            <p className="mt-4 text-sm font-medium text-slate-500">Need attention</p>
+            <p className="mt-2 text-[11px] font-medium leading-snug text-slate-500 sm:mt-4 sm:text-sm">Need attention</p>
           </div>
         </div>
 
         <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-emerald-100">
           <div className="h-1.5 bg-gradient-to-r from-emerald-400 to-teal-500" aria-hidden="true" />
-          <div className="p-5">
-            <div className="flex items-center justify-between">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-md shadow-emerald-500/25">
+          <div className="p-3 sm:p-5">
+            <div className="flex flex-col-reverse items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl sm:h-12 sm:w-12 sm:rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-md shadow-emerald-500/25">
                 <FileCheck2 className="h-5 w-5" aria-hidden="true" />
               </span>
-              <span className="text-3xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-4xl">
+              <span className="text-2xl font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-4xl">
                 {accepted}
               </span>
             </div>
-            <p className="mt-4 text-sm font-medium text-slate-500">Documents accepted</p>
+            <p className="mt-2 text-[11px] font-medium leading-snug text-slate-500 sm:mt-4 sm:text-sm">Documents accepted</p>
           </div>
         </div>
       </div>

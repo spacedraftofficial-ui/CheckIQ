@@ -153,7 +153,7 @@ export function OpsDashboard() {
         icon={FolderKanban}
         eyebrow={`${greeting()}${user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}`}
         title="Background verification cases"
-        description="Only cases you are permitted to see are listed. Click a tile to filter the list."
+        description="Only cases you are permitted to see are listed. Choose a tile to filter the list."
         actions={
           <Segmented
             label="Which cases"
@@ -175,7 +175,7 @@ export function OpsDashboard() {
       </PageHero>
 
       {view === "active" && (
-        <section aria-label="Queue counts" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <section aria-label="Queue counts" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {counts.isLoading ? (
           <div className="sm:col-span-2 lg:col-span-4">
             <LoadingBlock label="Loading queue counts" />
@@ -281,8 +281,92 @@ export function OpsDashboard() {
         />
       ) : (
         <>
-          <div className="card overflow-x-auto">
-            <table className="w-full min-w-[58rem] table-fixed text-left text-sm">
+          {/* Phones, tablets and small laptops: one card per case */}
+          <ul className="grid gap-3 sm:grid-cols-2 xl:hidden" aria-label="Background verification cases">
+            {(cases.data?.data ?? []).map((item: CaseListItem) => {
+              const docs = Math.round(item.documentCompletion);
+              return (
+                <li key={item.id} className="card p-4">
+                  <div className="flex items-start gap-3">
+                    <Initial name={item.candidateName} accent={accentFor(item.candidateId)} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <Link
+                          to={`/ops/cases/${item.id}`}
+                          className="min-w-0 truncate font-semibold text-slate-900 hover:text-blue-700"
+                        >
+                          {item.candidateName}
+                        </Link>
+                        <StatusBadge tone={statusTone[item.status] ?? "neutral"}>
+                          {statusLabel[item.status] ?? item.status.replace(/_/g, " ").toLowerCase()}
+                        </StatusBadge>
+                      </div>
+                      <p className="truncate text-xs text-blue-700">{item.candidateEmail}</p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-md bg-blue-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-blue-700 ring-1 ring-inset ring-blue-100">
+                          {item.caseNumber}
+                        </span>
+                        {item.experienceLevel === "FRESHER" ? (
+                          <span className="rounded-full bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-200">
+                            Fresher
+                          </span>
+                        ) : null}
+                        <span className="text-[11px] text-slate-400">Updated {formatShortDate(item.updatedAt)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl bg-slate-50 p-3 text-xs">
+                    <div className="min-w-0">
+                      <dt className="text-slate-500">Position</dt>
+                      <dd className="truncate font-semibold text-slate-800">{item.position ?? "—"}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-slate-500">Verifier</dt>
+                      <dd className="truncate font-semibold text-slate-800">{item.assignedVerifierName ?? "—"}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-slate-500">Score</dt>
+                      <dd className="font-semibold tabular-nums text-slate-800">
+                        {item.score === null ? "—" : `${item.score.toFixed(1)}%`}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-slate-500">Documents</dt>
+                      <dd className="flex items-center gap-2">
+                        <GradientBar
+                          percent={docs}
+                          accent={docs >= 100 ? "emerald" : docs >= 50 ? "blue" : "amber"}
+                          className="h-1.5 flex-1"
+                        />
+                        <span className="font-semibold tabular-nums text-slate-800">{docs}%</span>
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="mt-3 flex gap-2">
+                    <Link to={`/ops/cases/${item.id}`} className="btn-primary flex-1 py-2 text-xs">
+                      Open case
+                    </Link>
+                    <button
+                      type="button"
+                      className="btn-secondary py-2 text-xs"
+                      disabled={disableCase.isPending}
+                      onClick={() => {
+                        setConfirmCaseId(item.id);
+                        setConfirmAction(item.disabled ? "enable" : "disable");
+                      }}
+                    >
+                      {item.disabled ? "Enable" : "Disable"}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="card hidden overflow-x-auto xl:block">
+            <table className="w-full min-w-[56rem] table-fixed text-left text-sm">
               <caption className="sr-only">Background verification cases</caption>
               <colgroup>
                 <col className="w-[8.5rem] xl:w-[10rem]" />
@@ -417,7 +501,7 @@ export function OpsDashboard() {
           </div>
 
           <nav
-            className="flex items-center justify-between text-sm text-ink-600"
+            className="flex items-center justify-between gap-2 text-sm text-ink-600"
             aria-label="Pagination"
           >
             <button
@@ -428,9 +512,9 @@ export function OpsDashboard() {
             >
               Previous
             </button>
-            <span>
-              Page {(cases.data?.meta.page ?? page)} of {(cases.data?.meta.totalPages ?? 1)} ·{" "}
-              {(cases.data?.meta.total ?? 0)} case(s)
+            <span className="text-center text-xs sm:text-sm">
+              Page {(cases.data?.meta.page ?? page)} of {(cases.data?.meta.totalPages ?? 1)}
+              <span className="hidden sm:inline"> · {(cases.data?.meta.total ?? 0)} case(s)</span>
             </span>
             <button
               type="button"
@@ -514,7 +598,7 @@ function ConfirmDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-      <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+      <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-slate-200 sm:p-6">
         <div className="flex items-start gap-3">
           <AlertTriangle className="mt-1 h-5 w-5 flex-shrink-0 text-amber-600" aria-hidden="true" />
           <div>

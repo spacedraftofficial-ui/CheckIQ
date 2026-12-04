@@ -23,6 +23,24 @@ interface SubmitResult {
   alreadySubmitted: boolean;
 }
 
+/** Plain names for the profile fields the server reports as missing. */
+const PROFILE_FIELD_LABELS: Record<string, string> = {
+  experienceLevel: "fresher or experienced",
+  fullName: "full name",
+  dateOfBirth: "date of birth",
+  gender: "gender",
+  email: "email address",
+  mobile: "mobile number",
+  currentAddress: "current address",
+  permanentAddress: "permanent address",
+  pan: "PAN",
+  passportNumber: "passport number",
+  drivingLicenceNumber: "driving licence number",
+  education: "education",
+  employment: "employment history",
+  contactNumbers: "contact numbers / references",
+};
+
 export function SubmitPage() {
   const navigate = useNavigate();
   const [confirmed, setConfirmed] = useState(false);
@@ -79,7 +97,7 @@ export function SubmitPage() {
       done: data.missing.profileFields.length === 0,
       detail:
         data.missing.profileFields.length > 0
-          ? "Still required: " + data.missing.profileFields.join(", ")
+          ? "Still required: " + data.missing.profileFields.map((key) => PROFILE_FIELD_LABELS[key] ?? key).join(", ")
           : undefined,
       to: "/profile",
     },

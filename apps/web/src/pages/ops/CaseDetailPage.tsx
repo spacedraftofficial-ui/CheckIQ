@@ -260,7 +260,7 @@ export function CaseDetailPage() {
         <ExperienceBadge level={data.experienceLevel} />
       </PageHero>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Detail icon={Briefcase} accent="blue" label="Position" value={data.position ?? "—"} />
         <Detail icon={Building2} accent="violet" label="Company" value={data.company ?? "—"} />
         <Detail icon={Layers} accent="sky" label="Department" value={data.department ?? "—"} />
@@ -703,9 +703,9 @@ export function CaseDetailPage() {
 
 function Detail({ icon, accent, label, value }: { icon: LucideIcon; accent: Accent; label: string; value: string }) {
   return (
-    <div className="card flex items-center gap-3 p-4">
+    <div className="card flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
       <IconChip icon={icon} accent={accent} size="sm" />
-      <div className="min-w-0">
+      <div className="min-w-0 max-w-full">
         <p className="text-xs font-semibold text-slate-500">{label}</p>
         <p className="mt-0.5 break-words text-sm font-bold text-slate-900">{value}</p>
       </div>

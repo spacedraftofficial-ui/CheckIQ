@@ -723,7 +723,7 @@ function Repeater({
     <section className={cardCls}>
       <div className={barCls} aria-hidden="true" />
       <div className="p-5 sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <span className={iconTileCls}>{icon}</span>
             <div className="min-w-0">
@@ -733,7 +733,7 @@ function Repeater({
           </div>
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 ring-1 ring-inset ring-blue-200 transition hover:bg-gradient-to-r hover:from-blue-600 hover:to-violet-500 hover:text-white hover:ring-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 ring-1 ring-inset ring-blue-200 transition sm:w-auto hover:bg-gradient-to-r hover:from-blue-600 hover:to-violet-500 hover:text-white hover:ring-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
             onClick={() => append(emptyItem as never)}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />

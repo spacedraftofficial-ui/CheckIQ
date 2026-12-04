@@ -287,7 +287,76 @@ export function AdminUsersPage({ showDeleted = false, userType = "candidate" }: 
       ) : usersData.data.length === 0 ? (
         <EmptyState title={`No ${noun} found`} description={hasActiveFilters ? "Try clearing the filters." : undefined} />
       ) : (
-        <div className="card overflow-x-auto">
+        <>
+        {/* Phones, tablets and small laptops: one card per user */}
+        <ul className="grid gap-3 sm:grid-cols-2 xl:hidden" aria-label={title}>
+          {usersData.data.map((user) => (
+            <li key={user.id} className="card p-4">
+              <div className="flex items-start gap-3">
+                <Initial name={user.fullName} accent={accentFor(user.id)} />
+                <div className="min-w-0 flex-1">
+                  <Link
+                    to={`/admin/users/${user.id}`}
+                    className="block truncate font-semibold text-slate-900 hover:text-blue-700"
+                  >
+                    {user.fullName}
+                    {user.id === currentUser?.id ? <span className="ml-1 text-xs font-normal text-slate-500">(you)</span> : null}
+                  </Link>
+                  <p className="truncate text-xs text-slate-500">{user.email}</p>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {user.deletedAt ? (
+                  <StatusBadge tone="neutral">Deleted</StatusBadge>
+                ) : (
+                  <StatusBadge tone={user.isActive ? "success" : "danger"}>{user.isActive ? "Active" : "Disabled"}</StatusBadge>
+                )}
+                <StatusBadge tone={user.isEmailVerified ? "success" : "warning"}>
+                  {user.isEmailVerified ? "Email verified" : "Email unverified"}
+                </StatusBadge>
+                {userType === "staff" || showDeleted
+                  ? user.roles.map((role) => (
+                      <StatusBadge key={role} tone="info">
+                        {roleLabels[role] ?? role}
+                      </StatusBadge>
+                    ))
+                  : null}
+              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                Last sign-in:{" "}
+                {user.lastLoginAt
+                  ? new Date(user.lastLoginAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+                  : "never"}
+              </p>
+              <div className="mt-3 flex gap-2">
+                <Link to={`/admin/users/${user.id}`} className="btn-secondary flex-1 py-2 text-xs">
+                  View details
+                </Link>
+                {!user.isEmailVerified && !user.deletedAt ? (
+                  <button
+                    type="button"
+                    className="btn-secondary py-2 text-xs"
+                    disabled={verifyEmail.isPending}
+                    onClick={() => verifyEmail.mutate({ id: user.id })}
+                  >
+                    Verify email
+                  </button>
+                ) : null}
+                {!user.deletedAt && canToggle(user) ? (
+                  <button
+                    type="button"
+                    className="btn-secondary py-2 text-xs"
+                    disabled={setActive.isPending}
+                    onClick={() => setConfirmTarget(user)}
+                  >
+                    {user.isActive ? "Disable" : "Enable"}
+                  </button>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="card hidden overflow-x-auto xl:block">
           <table className="w-full min-w-[52rem] table-fixed text-left text-sm">
             <caption className="sr-only">{title}</caption>
             <colgroup>
@@ -413,6 +482,7 @@ export function AdminUsersPage({ showDeleted = false, userType = "candidate" }: 
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {totalPages > 1 && (
