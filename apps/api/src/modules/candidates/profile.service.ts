@@ -1,10 +1,15 @@
 import type { CandidateProfile, UpdateProfileRequest } from "@checkiq/contracts";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { getDatabase, schema } from "../../db/client.js";
 import { decryptSensitive, encryptSensitive, maskSensitive } from "../../lib/crypto.js";
 import { notFound, validationError } from "../../lib/errors.js";
 import { newId } from "../../lib/ids.js";
 import { recordAudit } from "../../services/audit.service.js";
+import {
+  EXPERIENCE_LEVEL_FIELD,
+  EXPERIENCE_ONLY_PROFILE_FIELDS,
+  asExperienceLevel,
+} from "../../services/requirement-rules.js";
 
 /**
  * Candidate profile service.
@@ -94,6 +99,7 @@ export async function getCandidateProfile(
         : null,
     })),
     customFields: customFields.map((row) => ({ fieldKey: row.fieldKey, value: row.valueText })),
+    experienceLevel: asExperienceLevel(profile.experienceLevel),
     profileCompleted: profile.profileCompleted,
     updatedAt: profile.updatedAt.toISOString(),
   };
@@ -122,7 +128,20 @@ export async function updateCandidateProfile(
     throw validationError("Full name must be at least 2 characters");
   }
 
+  if (input.experienceLevel !== undefined && input.experienceLevel !== existing.experienceLevel) {
+    // Which documents and checks apply depends on this, so it is fixed once the case is submitted.
+    const [submitted] = await db
+      .select({ id: schema.bgvCases.id })
+      .from(schema.bgvCases)
+      .where(and(eq(schema.bgvCases.profileId, profileId), isNotNull(schema.bgvCases.submittedAt)))
+      .limit(1);
+    if (submitted) {
+      throw validationError("You cannot change fresher / experienced after submitting. Please contact HR.");
+    }
+  }
+
   const previous = {
+    experienceLevel: existing.experienceLevel,
     fullName: existing.fullName,
     dateOfBirth: existing.dateOfBirth,
     gender: existing.gender,
@@ -135,6 +154,7 @@ export async function updateCandidateProfile(
       updatedAt: new Date(),
     };
     if (input.fullName !== undefined) patch.fullName = input.fullName.trim();
+    if (input.experienceLevel !== undefined) patch.experienceLevel = input.experienceLevel;
     if (input.dateOfBirth !== undefined) patch.dateOfBirth = input.dateOfBirth ?? null;
     if (input.gender !== undefined) patch.gender = input.gender ?? null;
     if (input.email !== undefined) patch.email = input.email.trim();
@@ -235,6 +255,7 @@ export async function updateCandidateProfile(
         candidateId: existing.candidateId,
         previousValue: previous,
         newValue: {
+          experienceLevel: patch.experienceLevel ?? previous.experienceLevel,
           fullName: patch.fullName ?? previous.fullName,
           dateOfBirth: patch.dateOfBirth ?? previous.dateOfBirth,
           gender: patch.gender ?? previous.gender,
@@ -256,23 +277,37 @@ export async function updateCandidateProfile(
  * Evaluates which of a package's required profile fields are satisfied.
  * Returns the field keys that are still missing.
  */
-export async function collectMissingProfileFields(
+export async function collectMissingProfileFields(profileId: string, packageId: string): Promise<string[]> {
+  return (await evaluateProfileFields(profileId, packageId)).missing;
+}
+
+/**
+ * The profile fields this candidate has to fill in, and which are still
+ * missing. Everyone must say whether they are a fresher or experienced; a
+ * fresher does not have to give employment history.
+ */
+export async function evaluateProfileFields(
   profileId: string,
   packageId: string,
-): Promise<string[]> {
+): Promise<{ required: string[]; missing: string[] }> {
   const { db } = getDatabase();
   const [profile] = await db
     .select()
     .from(schema.candidateProfiles)
     .where(eq(schema.candidateProfiles.id, profileId))
     .limit(1);
-  if (!profile) return [];
+  if (!profile) return { required: [], missing: [] };
 
   const requiredFields = await db
     .select({ fieldKey: schema.bgvPackageProfileFields.fieldKey })
     .from(schema.bgvPackageProfileFields)
     .where(eq(schema.bgvPackageProfileFields.packageId, packageId));
+  const level = asExperienceLevel(profile.experienceLevel);
   const required = new Set(requiredFields.map((row) => row.fieldKey));
+  required.add(EXPERIENCE_LEVEL_FIELD);
+  if (level === "FRESHER") {
+    for (const field of EXPERIENCE_ONLY_PROFILE_FIELDS) required.delete(field);
+  }
 
   const [addresses, education, employments, customValues] = await Promise.all([
     db.select().from(schema.candidateAddresses).where(eq(schema.candidateAddresses.profileId, profileId)),
@@ -285,6 +320,7 @@ export async function collectMissingProfileFields(
   ]);
 
   const satisfied = new Set<string>();
+  if (level) satisfied.add(EXPERIENCE_LEVEL_FIELD);
   if (profile.fullName) satisfied.add("fullName");
   if (profile.dateOfBirth) satisfied.add("dateOfBirth");
   if (profile.gender) satisfied.add("gender");
@@ -303,7 +339,8 @@ export async function collectMissingProfileFields(
     if (row.valueText && row.valueText.trim().length > 0) satisfied.add(row.fieldKey);
   }
 
-  return [...required].filter((field) => !satisfied.has(field));
+  const requiredList = [...required];
+  return { required: requiredList, missing: requiredList.filter((field) => !satisfied.has(field)) };
 }
 
 /**

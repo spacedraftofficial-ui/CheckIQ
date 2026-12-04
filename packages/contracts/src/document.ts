@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { documentCategoryCodeSchema, documentStatusSchema } from "./enums.js";
+import { documentCategoryCodeSchema, documentStatusSchema, requirementAudienceSchema } from "./enums.js";
 
 export const documentRequirementSchema = z.object({
   id: z.string().uuid(),
@@ -38,6 +38,14 @@ export const documentSchema = z.object({
   status: documentStatusSchema,
   /** True when the package requires this document. */
   isMandatory: z.boolean(),
+  /** Who the requirement applies to (ALL, EXPERIENCED, FRESHER, RETIRED). */
+  appliesTo: requirementAudienceSchema,
+  /** True when this candidate has to provide it (mandatory and it applies to them). */
+  requiredForCandidate: z.boolean(),
+  /** True when the requirement applies to this candidate at all. */
+  applicable: z.boolean(),
+  allowNotAvailable: z.boolean(),
+  notAvailableReason: z.string().nullable(),
   currentVersion: documentVersionSchema.nullable(),
   versionCount: z.number().int().nonnegative(),
   assignedVerifierId: z.string().uuid().nullable(),
@@ -49,6 +57,15 @@ export const documentSchema = z.object({
   updatedAt: z.string(),
 });
 export type Document = z.infer<typeof documentSchema>;
+
+export const markDocumentNotAvailableSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(5, { error: "Tell us briefly why you do not have this document" })
+    .max(500),
+});
+export type MarkDocumentNotAvailableRequest = z.infer<typeof markDocumentNotAvailableSchema>;
 
 export const documentStatusUpdateSchema = z.object({
   status: documentStatusSchema,

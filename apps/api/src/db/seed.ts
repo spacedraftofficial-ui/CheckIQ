@@ -221,6 +221,9 @@ export async function runSeed(db: Db): Promise<void> {
         label: requirement.label,
         isMandatory: requirement.isMandatory,
         displayOrder: requirement.displayOrder,
+        // Set on creation only; existing rows were set by migration 0010.
+        appliesTo: requirementAudienceFor(requirement.categoryCode),
+        allowNotAvailable: requirement.categoryCode !== "IDENTITY",
       })
       .onDuplicateKeyUpdate({
         set: {
@@ -465,6 +468,11 @@ export async function runSeed(db: Db): Promise<void> {
  * Removes retired document types from packages and open cases without
  * destroying uploaded evidence. Idempotent: a second run finds nothing to do.
  */
+/** Employment and salary documents are only asked of experienced candidates. */
+function requirementAudienceFor(categoryCode: string): "ALL" | "EXPERIENCED" {
+  return categoryCode === "EMPLOYMENT" || categoryCode === "SALARY" ? "EXPERIENCED" : "ALL";
+}
+
 async function retireDocumentTypes(db: Db, typeIds: Map<string, string>): Promise<void> {
   const logger = getLogger();
   for (const code of RETIRED_DOCUMENT_TYPE_CODES) {
@@ -507,11 +515,12 @@ async function retireDocumentTypes(db: Db, typeIds: Map<string, string>): Promis
           .delete(schema.documentRequirements)
           .where(eq(schema.documentRequirements.id, requirement.id));
       } else {
-        // Keep the requirement so uploaded files stay reachable, but it no
-        // longer blocks submission.
+        // Keep the requirement so uploaded files stay reachable to staff, but
+        // nobody is asked for it any more (RETIRED hides it from candidates who
+        // have not uploaded to it).
         await db
           .update(schema.documentRequirements)
-          .set({ isMandatory: false })
+          .set({ isMandatory: false, appliesTo: "RETIRED" })
           .where(eq(schema.documentRequirements.id, requirement.id));
       }
 

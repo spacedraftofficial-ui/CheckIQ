@@ -35,6 +35,7 @@ interface DashboardData {
     status: string;
     isMandatory: boolean;
     uploaded: boolean;
+    notAvailable: boolean;
     reviewerRemarks: string | null;
   }[];
   clarifications: {
@@ -55,7 +56,15 @@ const documentStatusTone: Record<string, "neutral" | "info" | "success" | "warni
   REJECTED: "danger",
   CLARIFICATION_REQUIRED: "warning",
   SUPERSEDED: "neutral",
+  NOT_AVAILABLE: "warning",
 };
+
+/** Plain words for a document's state on the dashboard. */
+function dashboardStatusText(document: { status: string; isMandatory: boolean }): string {
+  if (document.status === "NOT_AVAILABLE") return "not available";
+  if (document.status === "MISSING") return document.isMandatory ? "required" : "optional";
+  return document.status.replace(/_/g, " ").toLowerCase();
+}
 
 export function CandidateDashboard() {
   const { user } = useAuth();
@@ -394,8 +403,14 @@ export function CandidateDashboard() {
                       </p>
                     ) : null}
                   </div>
-                  <StatusBadge tone={documentStatusTone[document.status] ?? "neutral"}>
-                    {document.status.replace(/_/g, " ").toLowerCase()}
+                  <StatusBadge
+                    tone={
+                      document.status === "MISSING" && !document.isMandatory
+                        ? "neutral"
+                        : (documentStatusTone[document.status] ?? "neutral")
+                    }
+                  >
+                    {dashboardStatusText(document)}
                   </StatusBadge>
                 </li>
               );

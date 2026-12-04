@@ -60,6 +60,9 @@ Implemented as `outcome_multipliers` JSON on each component.
 | `NOT_SUBMITTED` / `SUBMITTED` / `UNDER_VERIFICATION` / `CLARIFICATION_REQUIRED` | n/a | — | **blocks score generation** unless the check is non-mandatory and the configuration allows it |
 | `WAIVED` / `NOT_APPLICABLE` | n/a | **no** | excluded from the denominator entirely |
 
+Employment-type checks are set to `NOT_APPLICABLE` automatically when a
+fresher submits, so a fresher's score is based on the remaining checks.
+
 The "excluded from denominator" rule for waived and not-applicable checks is a
 policy choice that materially changes the score and is flagged in
 [D-01](./02-decisions-register.md#component-weight-semantics-also-open).

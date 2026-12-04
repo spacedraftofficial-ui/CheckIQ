@@ -11,35 +11,15 @@ import { newId } from "../../lib/ids.js";
 import { recordAudit } from "../../services/audit.service.js";
 import { affectedRows, createCaseForProfile, resolveDefaultPackageId } from "../../services/case.service.js";
 import { caseScopePredicate, resolveCase } from "../../services/access.service.js";
-import { evaluateReadiness } from "../../services/readiness.service.js";
+import { documentProgress, evaluateReadiness } from "../../services/readiness.service.js";
+import { evaluateProfileFields } from "../candidates/profile.service.js";
+import { asExperienceLevel } from "../../services/requirement-rules.js";
 import { queueNotification } from "../../services/notification.service.js";
 import { submitCase } from "./submission.service.js";
 import { CANDIDATE_VISIBLE_STATUSES } from "./case-state.js";
 
 export const casesRouter = Router();
 
-async function countRequiredProfileFields(packageId: string): Promise<number> {
-  const { db } = getDatabase();
-  const rows = await db
-    .select({ fieldKey: schema.bgvPackageProfileFields.fieldKey })
-    .from(schema.bgvPackageProfileFields)
-    .where(eq(schema.bgvPackageProfileFields.packageId, packageId));
-  return rows.length;
-}
-
-async function countRequiredDocuments(packageId: string): Promise<number> {
-  const { db } = getDatabase();
-  const rows = await db
-    .select({ id: schema.documentRequirements.id })
-    .from(schema.documentRequirements)
-    .where(
-      and(
-        eq(schema.documentRequirements.packageId, packageId),
-        eq(schema.documentRequirements.isMandatory, true),
-      ),
-    );
-  return rows.length;
-}
 
 const caseParams = z.object({ caseId: z.string().uuid() });
 const assignBody = z.object({
@@ -146,22 +126,32 @@ casesRouter.get(
         scoreOutcome: schema.bgvCases.scoreOutcome,
         submittedAt: schema.bgvCases.submittedAt,
         updatedAt: schema.bgvCases.updatedAt,
-        // Same rule as the case detail and submission readiness: the share of
-        // the package's MANDATORY requirements that have a usable upload.
-        // Optional uploads and extra rows must never push this past 100%.
+        // Same rule as the case detail and submission readiness (see
+        // services/requirement-rules.ts): the share of the documents this
+        // candidate must provide (mandatory, and applicable to a fresher or
+        // experienced candidate) that have a usable upload or were declared
+        // unavailable. Never above 100%.
         documentCompletion: sql`LEAST(100, COALESCE(
           (SELECT COUNT(DISTINCT dr.id)
              FROM ${schema.documentRequirements} dr
              JOIN ${schema.documents} d ON d.requirement_id = dr.id
             WHERE dr.package_id = ${schema.bgvCases.packageId}
               AND dr.is_mandatory = true
+              AND dr.applies_to <> 'RETIRED'
+              AND NOT (dr.applies_to = 'EXPERIENCED' AND ${schema.candidateProfiles.experienceLevel} <=> 'FRESHER')
+              AND NOT (dr.applies_to = 'FRESHER' AND NOT (${schema.candidateProfiles.experienceLevel} <=> 'FRESHER'))
               AND d.case_id = ${schema.bgvCases.id}
-              AND d.current_version_id IS NOT NULL
-              AND d.status NOT IN ('MISSING', 'REJECTED', 'CLARIFICATION_REQUIRED')) * 100 /
+              AND (d.status = 'NOT_AVAILABLE'
+                   OR (d.current_version_id IS NOT NULL
+                       AND d.status NOT IN ('MISSING', 'REJECTED', 'CLARIFICATION_REQUIRED')))) * 100 /
           NULLIF((SELECT COUNT(*) FROM ${schema.documentRequirements} dr2
-                   WHERE dr2.package_id = ${schema.bgvCases.packageId} AND dr2.is_mandatory = true), 0),
+                   WHERE dr2.package_id = ${schema.bgvCases.packageId} AND dr2.is_mandatory = true
+                     AND dr2.applies_to <> 'RETIRED'
+              AND NOT (dr2.applies_to = 'EXPERIENCED' AND ${schema.candidateProfiles.experienceLevel} <=> 'FRESHER')
+              AND NOT (dr2.applies_to = 'FRESHER' AND NOT (${schema.candidateProfiles.experienceLevel} <=> 'FRESHER'))), 0),
           0
         ))`,
+        experienceLevel: schema.candidateProfiles.experienceLevel,
         openClarificationCount: sql`COALESCE((
           SELECT COUNT(*) FROM ${schema.clarificationRequests}
           WHERE ${schema.clarificationRequests.caseId} = ${schema.bgvCases.id}
@@ -199,6 +189,7 @@ casesRouter.get(
         submittedAt: row.submittedAt?.toISOString() ?? null,
         updatedAt: row.updatedAt.toISOString(),
         documentCompletion: row.documentCompletion ? Number(row.documentCompletion) : 0,
+        experienceLevel: asExperienceLevel(row.experienceLevel),
         openClarificationCount: Number(row.openClarificationCount),
         disabledAt: row.disabledAt?.toISOString() ?? null,
         disabled: row.disabledAt !== null,
@@ -438,8 +429,8 @@ casesRouter.get(
 
     const readiness = await evaluateReadiness(caseRow.id);
 
-    const totalProfileFields = await countRequiredProfileFields(caseRow.packageId);
-    const totalDocuments = await countRequiredDocuments(caseRow.packageId);
+    const profileFields = await evaluateProfileFields(profile.id, caseRow.packageId);
+    const documents = await documentProgress(caseRow.id, profile.id);
 
     res.status(200).json({
       data: {
@@ -469,21 +460,17 @@ casesRouter.get(
         scoreOutcome: canSeeScore ? caseRow.scoreOutcome : null,
         eligibilityResult: canSeeScore ? caseRow.eligibilityResult : null,
         openClarificationCount: readiness.missing.openClarifications.length,
-        profileCompletion: {
-          completed: totalProfileFields - readiness.missing.profileFields.length,
-          total: totalProfileFields,
-          percentage: totalProfileFields > 0
-            ? Math.round(((totalProfileFields - readiness.missing.profileFields.length) / totalProfileFields) * 100)
-            : 0,
-        },
-        documentCompletion: (() => {
-          const completed = Math.min(totalDocuments, Math.max(0, totalDocuments - readiness.missing.documents.length));
-          return {
-            completed,
-            total: totalDocuments,
-            percentage: totalDocuments > 0 ? Math.round((completed / totalDocuments) * 100) : 0,
-          };
+        experienceLevel: asExperienceLevel(profile.experienceLevel),
+        profileCompletion: (() => {
+          const total = profileFields.required.length;
+          const completed = total - profileFields.missing.length;
+          return { completed, total, percentage: total > 0 ? Math.round((completed / total) * 100) : 0 };
         })(),
+        documentCompletion: {
+          completed: documents.completed,
+          total: documents.total,
+          percentage: documents.total > 0 ? Math.round((documents.completed / documents.total) * 100) : 0,
+        },
         profileValues: profileValues.map((row) => ({
           fieldKey: row.fieldKey,
           valueText: row.valueText,

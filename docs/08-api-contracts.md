@@ -136,7 +136,7 @@ A duplicate **never** overwrites or merges the existing account or case.
 | Method | Path | Access | Description |
 |--------|------|--------|-------------|
 | `GET` | `/api/profile` | `case:read:own` | The candidate's own profile. |
-| `PUT` | `/api/profile` | `profile:write:own` | Update the profile. Repeating groups are replaced as a set. |
+| `PUT` | `/api/profile` | `profile:write:own` | Update the profile. Repeating groups are replaced as a set. `experienceLevel` (`FRESHER` / `EXPERIENCED`) is required before submission and refused with `422` once a case has been submitted. |
 | `GET` | `/api/profile/fields` | Authenticated | The configurable profile field definitions. |
 | `GET` | `/api/consent/current` | Authenticated | The active declaration wording and whether it has been accepted. |
 | `POST` | `/api/consent/accept` | Authenticated | Accept the current declaration version. |
@@ -179,6 +179,8 @@ verification sources, the score or the eligibility result.
 |--------|------|--------|-------------|
 | `GET` | `/api/cases/:caseId/documents` | Case scope | The documents of a case. |
 | `POST` | `/api/cases/:caseId/documents/:requirementId/upload` | Case scope | Upload or replace a document (`multipart/form-data`, field `file`). |
+| `PUT` | `/api/cases/:caseId/documents/:requirementId/not-available` | Case owner, before submission | "I don't have this document". Body `{ "reason": "…" }` (5–500 characters). `422` for identity documents or when a file is already uploaded; `409` after submission. |
+| `DELETE` | `/api/cases/:caseId/documents/:requirementId/not-available` | Case owner, before submission | Withdraw it ("I have it now"); the document goes back to `MISSING`. |
 | `GET` | `/api/documents/:documentId` | Case scope | One document. |
 | `GET` | `/api/documents/:documentId/versions` | Case scope | The version history. |
 | `GET` | `/api/documents/:documentId/versions/:versionId/download` | Case scope + `verification:read` (staff) | Download a stored file. |
@@ -195,6 +197,8 @@ Upload responses:
       "id": "…", "requirementId": "…", "caseId": "…",
       "categoryCode": "IDENTITY", "documentTypeCode": "PAN_CARD", "label": "PAN card",
       "status": "UPLOADED", "isMandatory": true,
+      "appliesTo": "ALL", "applicable": true, "requiredForCandidate": true,
+      "allowNotAvailable": false, "notAvailableReason": null,
       "currentVersion": {
         "id": "…", "versionNumber": 1, "originalFilename": "pan.png",
         "mimeType": "image/png", "sizeBytes": 70120,
@@ -300,7 +304,7 @@ Recording a result:
 {
   "status": "DISCREPANCY_FOUND",          // one of the check statuses
   "outcomeCode": "NAME_MISMATCH",          // optional
-  "remarks": "The name on the document differs from the profile",  // required for DISCREPANCY_FOUND / REJECTED / UNABLE_TO_VERIFY
+  "remarks": "The name on the document differs from the profile",  // required for DISCREPANCY_FOUND / REJECTED / UNABLE_TO_VERIFY / NOT_APPLICABLE
   "evidenceReference": "Confirmation ref 12345",                    // optional
   "requiresReview": true                                            // optional
 }

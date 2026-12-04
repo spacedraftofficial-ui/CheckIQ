@@ -64,6 +64,13 @@
       "when": 1794800000000,
       "tag": "0009_otp_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1796400000000,
+      "tag": "0010_fresher_support",
+      "breakpoints": true
     }
   ]
 }

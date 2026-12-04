@@ -117,6 +117,8 @@ export const CHECK_STATUSES = [
   "UNABLE_TO_VERIFY",
   "DISCREPANCY_FOUND",
   "REJECTED",
+  /** Does not apply to this candidate (e.g. employment checks for a fresher). Left out of the score. */
+  "NOT_APPLICABLE",
 ] as const;
 export type CheckStatus = (typeof CHECK_STATUSES)[number];
 export const checkStatusSchema = z.enum(CHECK_STATUSES);
@@ -145,9 +147,31 @@ export const DOCUMENT_STATUSES = [
   "REJECTED",
   "CLARIFICATION_REQUIRED",
   "SUPERSEDED",
+  /** The candidate says they do not have it, and gave a reason. */
+  "NOT_AVAILABLE",
 ] as const;
 export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
 export const documentStatusSchema = z.enum(DOCUMENT_STATUSES);
+
+export const EXPERIENCE_LEVELS = ["FRESHER", "EXPERIENCED"] as const;
+export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number];
+export const experienceLevelSchema = z.enum(EXPERIENCE_LEVELS);
+
+/** Who a document requirement applies to. RETIRED: no longer asked of anyone. */
+export const REQUIREMENT_AUDIENCES = ["ALL", "EXPERIENCED", "FRESHER", "RETIRED"] as const;
+export type RequirementAudience = (typeof REQUIREMENT_AUDIENCES)[number];
+export const requirementAudienceSchema = z.enum(REQUIREMENT_AUDIENCES);
+
+/** Check types that only make sense for someone who has worked before. */
+export const EXPERIENCE_ONLY_CHECK_TYPES = ["EMPLOYMENT", "EMPLOYMENT_DURATION", "DESIGNATION", "SALARY"] as const;
+
+/** Whether a requirement must be provided by a candidate with this experience level (null = not chosen yet). */
+export function requirementAppliesTo(audience: string, level: ExperienceLevel | null): boolean {
+  if (audience === "RETIRED") return false;
+  if (audience === "EXPERIENCED") return level !== "FRESHER";
+  if (audience === "FRESHER") return level === "FRESHER";
+  return true;
+}
 
 export const DOCUMENT_CATEGORY_CODES = [
   "IDENTITY",
@@ -245,6 +269,8 @@ export const AUDIT_ACTIONS = [
   "CONSENT_ACCEPTED",
   "DOCUMENT_UPLOADED",
   "DOCUMENT_REPLACED",
+  "DOCUMENT_MARKED_NOT_AVAILABLE",
+  "DOCUMENT_NOT_AVAILABLE_WITHDRAWN",
   "DOCUMENT_VIEWED",
   "DOCUMENT_DOWNLOADED",
   "DOCUMENT_REJECTED",

@@ -7,13 +7,14 @@ import { param } from "../../lib/request.js";
 import { requirePermission, requirePrincipal } from "../../middleware/authenticate.js";
 import { uploadRateLimit } from "../../middleware/rate-limit.js";
 import { validate } from "../../middleware/validate.js";
-import { forbidden, notFound, uploadRejected } from "../../lib/errors.js";
+import { conflict, forbidden, notFound, uploadRejected, validationError } from "../../lib/errors.js";
+import { markDocumentNotAvailableSchema } from "@checkiq/contracts";
 import { newId } from "../../lib/ids.js";
 import { loadUploadRules, validateUpload } from "../../lib/file-validation.js";
 import { createScanner } from "../../lib/scanner.js";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 import { resolveStoragePath, storeUploadedFile, temporaryDirectory } from "../../lib/storage.js";
 import { recordAudit } from "../../services/audit.service.js";
 import { queueNotification } from "../../services/notification.service.js";
@@ -53,7 +54,8 @@ documentsRouter.get(
   validate({ params: caseParams }),
   async (req, res) => {
     const { caseRow } = await resolveCase(req.principal!, param(req, "caseId"));
-    const documents = await listCaseDocuments(caseRow.id);
+    const forCandidate = req.principal!.candidateProfileId === caseRow.profileId;
+    const documents = await listCaseDocuments(caseRow.id, { forCandidate });
     res.status(200).json({ data: documents });
   },
 );
@@ -171,6 +173,8 @@ documentsRouter.post(
           versionCount: versionNumber,
           verifiedAt: null,
           reviewerRemarks: null,
+          // An upload replaces an earlier "I do not have this document".
+          notAvailableReason: null,
           updatedAt: new Date(),
         })
         .where(eq(schema.documents.id, documentId));
@@ -249,6 +253,149 @@ documentsRouter.post(
     }
 
     res.status(201).json({ data: { document } });
+  },
+);
+
+/**
+ * Loads what the "I do not have this document" endpoints need, and enforces
+ * who may use them: only the candidate who owns the case, only before the case
+ * is submitted, and only for a requirement in their package.
+ */
+async function loadNotAvailableTarget(req: Request) {
+  const { caseRow } = await resolveCase(req.principal!, param(req, "caseId"));
+  if (req.principal!.candidateProfileId !== caseRow.profileId) {
+    throw forbidden("Only the candidate can say they do not have a document");
+  }
+  if (caseRow.status !== "DOCUMENT_UPLOAD_IN_PROGRESS") {
+    throw conflict("Your case has been submitted, so this can no longer be changed. Please contact HR.");
+  }
+  const { db } = getDatabase();
+  const [requirement] = await db
+    .select()
+    .from(schema.documentRequirements)
+    .where(
+      and(
+        eq(schema.documentRequirements.id, param(req, "requirementId")),
+        eq(schema.documentRequirements.packageId, caseRow.packageId),
+      ),
+    )
+    .limit(1);
+  if (!requirement) throw notFound("That document is not part of your background verification");
+  const [document] = await db
+    .select()
+    .from(schema.documents)
+    .where(and(eq(schema.documents.caseId, caseRow.id), eq(schema.documents.requirementId, requirement.id)))
+    .limit(1);
+  return { caseRow, requirement, document };
+}
+
+/**
+ * PUT /api/cases/:caseId/documents/:requirementId/not-available
+ *
+ * The candidate says they do not have this document and why. It then counts
+ * as done for submission, and the verifier sees the reason.
+ */
+documentsRouter.put(
+  "/cases/:caseId/documents/:requirementId/not-available",
+  requirePrincipal,
+  validate({ params: requirementParams, body: markDocumentNotAvailableSchema }),
+  async (req, res) => {
+    const { caseRow, requirement, document } = await loadNotAvailableTarget(req);
+    if (!requirement.allowNotAvailable) {
+      throw validationError(`${requirement.label} is required and cannot be skipped.`);
+    }
+    if (document?.currentVersionId) {
+      throw conflict("You have already uploaded a file for this document.");
+    }
+
+    const reason = (req.body as { reason: string }).reason;
+    const { db } = getDatabase();
+    const documentId = document?.id ?? newId();
+    await db.transaction(async (tx) => {
+      if (document) {
+        await tx
+          .update(schema.documents)
+          .set({ status: "NOT_AVAILABLE", notAvailableReason: reason, updatedAt: new Date() })
+          .where(eq(schema.documents.id, document.id));
+      } else {
+        await tx.insert(schema.documents).values({
+          id: documentId,
+          caseId: caseRow.id,
+          profileId: caseRow.profileId,
+          requirementId: requirement.id,
+          documentTypeId: requirement.documentTypeId,
+          label: requirement.label,
+          status: "NOT_AVAILABLE",
+          notAvailableReason: reason,
+          versionCount: 0,
+        });
+      }
+      await recordAudit(
+        {
+          action: "DOCUMENT_MARKED_NOT_AVAILABLE",
+          actorId: req.principal!.userId,
+          actorName: req.principal!.fullName,
+          actorRole: req.principal!.roles[0] ?? null,
+          entityType: "document",
+          entityId: documentId,
+          caseId: caseRow.id,
+          candidateId: req.principal!.candidateId ?? null,
+          previousValue: { status: document?.status ?? "MISSING" },
+          newValue: { status: "NOT_AVAILABLE", requirement: requirement.label, reason },
+          ipAddress: req.ipAddress ?? null,
+          userAgent: req.userAgent ?? null,
+          requestId: req.requestId,
+        },
+        tx,
+      );
+    });
+
+    const documents = await listCaseDocuments(caseRow.id, { forCandidate: true });
+    res.status(200).json({ data: { document: documents.find((entry) => entry.id === documentId) ?? null } });
+  },
+);
+
+/**
+ * DELETE /api/cases/:caseId/documents/:requirementId/not-available
+ *
+ * Takes back "I do not have this document", so the candidate can upload it.
+ */
+documentsRouter.delete(
+  "/cases/:caseId/documents/:requirementId/not-available",
+  requirePrincipal,
+  validate({ params: requirementParams }),
+  async (req, res) => {
+    const { caseRow, requirement, document } = await loadNotAvailableTarget(req);
+    if (!document || document.status !== "NOT_AVAILABLE") {
+      throw conflict("This document is not marked as unavailable.");
+    }
+    const { db } = getDatabase();
+    await db.transaction(async (tx) => {
+      await tx
+        .update(schema.documents)
+        .set({ status: "MISSING", notAvailableReason: null, updatedAt: new Date() })
+        .where(eq(schema.documents.id, document.id));
+      await recordAudit(
+        {
+          action: "DOCUMENT_NOT_AVAILABLE_WITHDRAWN",
+          actorId: req.principal!.userId,
+          actorName: req.principal!.fullName,
+          actorRole: req.principal!.roles[0] ?? null,
+          entityType: "document",
+          entityId: document.id,
+          caseId: caseRow.id,
+          candidateId: req.principal!.candidateId ?? null,
+          previousValue: { status: "NOT_AVAILABLE", reason: document.notAvailableReason },
+          newValue: { status: "MISSING", requirement: requirement.label },
+          ipAddress: req.ipAddress ?? null,
+          userAgent: req.userAgent ?? null,
+          requestId: req.requestId,
+        },
+        tx,
+      );
+    });
+    const documents = await listCaseDocuments(caseRow.id, { forCandidate: true });
+    res.status(200).json({ data: { document: documents.find((entry) => entry.id === document.id) ?? null } });
   },
 );
 

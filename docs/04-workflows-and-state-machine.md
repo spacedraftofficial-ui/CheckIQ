@@ -113,6 +113,8 @@ UNDER_VERIFICATION → CLARIFICATION_REQUIRED → UNDER_VERIFICATION
 | `UNDER_VERIFICATION` | `UNABLE_TO_VERIFY` | Verifier | Reason in remarks |
 | `UNDER_VERIFICATION` | `DISCREPANCY_FOUND` | Verifier | Remarks supplied; `requires_review` flag set |
 | `UNDER_VERIFICATION` | `REJECTED` | Verifier | Remarks supplied |
+| `NOT_SUBMITTED` | `NOT_APPLICABLE` | system | On submission, when the candidate is a **fresher**: employment, employment-duration, designation and salary checks |
+| `UNDER_VERIFICATION` | `NOT_APPLICABLE` | Verifier | Reason in remarks; the check is left out of the score |
 | any resolved | `UNDER_VERIFICATION` | Verifier | Re-open for correction; previous result preserved in `verification_check_results` |
 
 History is never overwritten: every recorded result is an immutable row in
@@ -132,6 +134,30 @@ MISSING → UPLOADED → UNDER_REVIEW → ┬ ACCEPTED
   remains downloadable by authorised staff for audit.
 - `REJECTED` and `CLARIFICATION_REQUIRED` both require remarks.
 - `ACCEPTED` on a mandatory document is a prerequisite for case submission.
+
+### "I don't have this document" (`NOT_AVAILABLE`)
+
+```
+MISSING ⇄ NOT_AVAILABLE   (candidate, before submission, with a reason of 5–500 characters)
+NOT_AVAILABLE → UPLOADED  (an upload replaces it and clears the reason)
+```
+
+- Only the candidate who owns the case can set or withdraw it, and only while
+  the case is `DOCUMENT_UPLOAD_IN_PROGRESS`.
+- Refused for identity documents (PAN, Aadhaar): `allow_not_available = false`
+  on the requirement.
+- A `NOT_AVAILABLE` document counts as done for readiness and for the
+  completion percentages. Staff see the reason on the case page.
+
+### Fresher / experienced
+
+The candidate states `experience_level` (`FRESHER` or `EXPERIENCED`) on
+their profile; it is required before submission and cannot change after it.
+Each document requirement has an audience (`applies_to`): `ALL`,
+`EXPERIENCED` (employment and salary documents), `FRESHER` or `RETIRED`.
+A fresher is not shown, and not required to provide, `EXPERIENCED`
+documents, and their employment history is not required. Until a level is
+chosen, `EXPERIENCED` documents are shown.
 
 ## 7. Clarification lifecycle
 

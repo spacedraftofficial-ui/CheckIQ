@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { caseStatusSchema } from "./enums.js";
+import { caseStatusSchema, experienceLevelSchema } from "./enums.js";
 import { paginationQuerySchema } from "./common.js";
 
 export const caseSchema = z.object({
@@ -52,6 +52,10 @@ export const caseListItemSchema = caseSchema.pick({
   openClarificationCount: true,
   disabledAt: true,
   disabled: true,
+}).extend({
+  /** Share (0-100) of the documents this candidate must provide that are done. */
+  documentCompletion: z.number(),
+  experienceLevel: experienceLevelSchema.nullable(),
 });
 export type CaseListItem = z.infer<typeof caseListItemSchema>;
 

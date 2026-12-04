@@ -1,9 +1,9 @@
 ﻿import { useEffect, useState } from "react";
-import { useFieldArray, useForm, type Control } from "react-hook-form";
+import { useFieldArray, useForm, useWatch, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { User, MapPin, GraduationCap, Briefcase, Plus, Trash2, CheckCircle2, AlertCircle } from "lucide-react";
+import { User, MapPin, GraduationCap, Briefcase, Plus, Trash2, CheckCircle2, AlertCircle, Sparkles } from "lucide-react";
 import { Save } from "lucide-react";
 import { request, ApiError } from "../../lib/api";
 import { InlineError, ErrorState, LoadingBlock } from "../../components/States";
@@ -37,6 +37,7 @@ interface ProfileResponse {
   education: { id?: string; qualification: string; institution: string; universityOrBoard?: string | null; registrationNumber?: string | null; yearOfPassing: number; scoreOrPercentage?: string | null }[];
   employments: { id?: string; employer: string; designation: string; employeeId?: string | null; fromDate: string; toDate?: string | null; isCurrent: boolean; contactName?: string | null; contactEmail?: string | null; contactMobile?: string | null }[];
   customFields?: { fieldKey: string; value: string | null }[];
+  experienceLevel: "FRESHER" | "EXPERIENCED" | null;
   profileCompleted: boolean;
 }
 
@@ -70,6 +71,7 @@ export function ProfilePage() {
   useEffect(() => {
     if (!query.data) return;
     reset({
+      experienceLevel: query.data.experienceLevel ?? undefined,
       fullName: query.data.fullName,
       dateOfBirth: query.data.dateOfBirth ?? "",
       gender: (query.data.gender ?? "") as ProfileForm["gender"],
@@ -112,6 +114,8 @@ export function ProfilePage() {
       })),
     });
   }, [query.data, reset]);
+
+  const experienceLevel = useWatch({ control, name: "experienceLevel" });
 
   const save = useMutation({
     mutationFn: (values: ProfileForm) =>
@@ -158,6 +162,72 @@ export function ProfilePage() {
           </div>
         </div>
       </header>
+
+      {/* Work experience: decides which documents and checks apply */}
+      <section className={cardCls} aria-labelledby="experience-heading">
+        <div className={barCls} aria-hidden="true" />
+        <div className="p-5 sm:p-8">
+          <div className="flex items-center gap-3">
+            <span className={iconTileCls}>
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 id="experience-heading" className="text-lg font-bold text-slate-900">
+                Your work experience
+              </h2>
+              <p className="mt-0.5 text-sm text-slate-500">
+                This decides which documents you are asked for. You cannot change it after you submit.
+              </p>
+            </div>
+          </div>
+          <fieldset className="mt-5">
+            <legend className="sr-only">Are you a fresher or experienced?</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                {
+                  value: "FRESHER",
+                  title: "Fresher",
+                  text: "This is my first job. I have no previous employer, so no offer letter, relieving letter or payslips.",
+                  icon: <GraduationCap className="h-5 w-5" aria-hidden="true" />,
+                },
+                {
+                  value: "EXPERIENCED",
+                  title: "Experienced",
+                  text: "I have worked before. I will add my previous employers and upload their documents.",
+                  icon: <Briefcase className="h-5 w-5" aria-hidden="true" />,
+                },
+              ].map((option) => {
+                const selected = experienceLevel === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    className={`flex cursor-pointer items-start gap-3 rounded-2xl p-4 ring-1 transition focus-within:ring-2 focus-within:ring-blue-500 ${
+                      selected ? "bg-blue-50 ring-2 ring-blue-500" : "bg-white ring-slate-200 hover:ring-slate-300"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      value={option.value}
+                      className="mt-1 h-4 w-4 accent-blue-600"
+                      {...register("experienceLevel")}
+                    />
+                    <span>
+                      <span className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                        <span className={selected ? "text-blue-600" : "text-slate-400"}>{option.icon}</span>
+                        {option.title}
+                      </span>
+                      <span className="mt-1 block text-sm leading-relaxed text-slate-600">{option.text}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            {!experienceLevel ? (
+              <p className="mt-3 text-sm font-medium text-amber-700">Please choose one. It is needed before you can submit.</p>
+            ) : null}
+          </fieldset>
+        </div>
+      </section>
 
       {/* Personal details */}
       <section className={cardCls}>
@@ -446,6 +516,23 @@ export function ProfilePage() {
         }}
       />
 
+      {experienceLevel === "FRESHER" ? (
+        <section className={cardCls}>
+          <div className={barCls} aria-hidden="true" />
+          <div className="flex items-start gap-3 p-5 sm:p-8">
+            <span className={iconTileCls}>
+              <Briefcase className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Employment history</h2>
+              <p className="mt-0.5 text-sm leading-relaxed text-slate-500">
+                Not needed: you said this is your first job. Employment documents are not asked of you, and
+                employment checks will not count against you.
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : (
       <Repeater
         icon={<Briefcase className="h-5 w-5" aria-hidden="true" />}
         title="Employment history"
@@ -571,6 +658,7 @@ export function ProfilePage() {
           contactMobile: "",
         }}
       />
+      )}
 
       {save.isError ? (
         <div

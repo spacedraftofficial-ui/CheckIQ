@@ -3,6 +3,8 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDatabase, schema } from "../../db/client.js";
 import { newId } from "../../lib/ids.js";
 import { recordAudit } from "../../services/audit.service.js";
+import { asExperienceLevel, requirementIsRequired } from "../../services/requirement-rules.js";
+import { requirementAppliesTo } from "@checkiq/contracts";
 
 /**
  * Document read models.
@@ -11,8 +13,21 @@ import { recordAudit } from "../../services/audit.service.js";
  * rules apply to the candidate view and the staff view.
  */
 
-export async function listCaseDocuments(caseId: string): Promise<Document[]> {
+/**
+ * Lists a case's documents. For the candidate (`forCandidate`), documents that
+ * do not apply to them (e.g. payslips for a fresher, retired requirements) are
+ * left out unless they already uploaded something there. Staff see everything,
+ * with `applicable` telling them what the candidate was asked for.
+ */
+export async function listCaseDocuments(caseId: string, options: { forCandidate?: boolean } = {}): Promise<Document[]> {
   const { db } = getDatabase();
+  const [owner] = await db
+    .select({ experienceLevel: schema.candidateProfiles.experienceLevel })
+    .from(schema.bgvCases)
+    .innerJoin(schema.candidateProfiles, eq(schema.candidateProfiles.id, schema.bgvCases.profileId))
+    .where(eq(schema.bgvCases.id, caseId))
+    .limit(1);
+  const level = asExperienceLevel(owner?.experienceLevel);
   const rows = await db
     .select({
       id: schema.documents.id,
@@ -29,6 +44,10 @@ export async function listCaseDocuments(caseId: string): Promise<Document[]> {
       versionCount: schema.documents.versionCount,
 
       isMandatory: schema.documentRequirements.isMandatory,
+      appliesTo: schema.documentRequirements.appliesTo,
+      allowNotAvailable: schema.documentRequirements.allowNotAvailable,
+      displayOrder: schema.documentRequirements.displayOrder,
+      notAvailableReason: schema.documents.notAvailableReason,
       createdAt: schema.documents.createdAt,
       updatedAt: schema.documents.updatedAt,
       categoryCode: schema.documentCategories.code,
@@ -50,9 +69,16 @@ export async function listCaseDocuments(caseId: string): Promise<Document[]> {
     )
     .leftJoin(schema.users, eq(schema.users.id, schema.documents.assignedVerifierId))
     .where(eq(schema.documents.caseId, caseId))
-    .orderBy(schema.documents.createdAt);
+    .orderBy(schema.documentRequirements.displayOrder, schema.documents.createdAt);
 
-  const documentIds = rows.map((row) => row.id);
+  const visible = options.forCandidate
+    ? rows.filter(
+        (row) =>
+          requirementAppliesTo(row.appliesTo, level) || Boolean(row.currentVersionId) || row.status === "NOT_AVAILABLE",
+      )
+    : rows;
+
+  const documentIds = visible.map((row) => row.id);
   const versions = documentIds.length
     ? await db
         .select()
@@ -65,7 +91,7 @@ export async function listCaseDocuments(caseId: string): Promise<Document[]> {
         )
     : [];
 
-  return rows.map((row) => {
+  return visible.map((row) => {
     const current = versions.find((version) => version.documentId === row.id) ?? null;
     return {
       id: row.id,
@@ -76,6 +102,11 @@ export async function listCaseDocuments(caseId: string): Promise<Document[]> {
       label: row.label,
       status: row.status as Document["status"],
       isMandatory: row.isMandatory,
+      appliesTo: row.appliesTo as Document["appliesTo"],
+      requiredForCandidate: requirementIsRequired(row, level),
+      applicable: requirementAppliesTo(row.appliesTo, level),
+      allowNotAvailable: row.allowNotAvailable,
+      notAvailableReason: row.notAvailableReason,
       currentVersion: current
         ? {
             id: current.id,

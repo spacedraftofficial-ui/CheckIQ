@@ -138,13 +138,17 @@ export async function createCandidate(overrides: Partial<{ candidateId: string; 
 }
 
 /** Completes the candidate profile so the case can reach submission. */
-export async function completeProfile(candidate: CandidateSession): Promise<void> {
+export async function completeProfile(
+  candidate: CandidateSession,
+  experienceLevel: "FRESHER" | "EXPERIENCED" = "EXPERIENCED",
+): Promise<void> {
   const response = await api({
     method: "put",
     path: "/api/profile",
     token: candidate.token,
     body: {
       fullName: "Test Candidate",
+      experienceLevel,
       dateOfBirth: "1990-05-04",
       email: candidate.email,
       mobile: "+919812345678",
@@ -166,14 +170,17 @@ export async function completeProfile(candidate: CandidateSession): Promise<void
           yearOfPassing: 2012,
         },
       ],
-      employments: [
-        {
-          employer: "Test Employer",
-          designation: "Engineer",
-          fromDate: "2018-01-01",
-          isCurrent: true,
-        },
-      ],
+      employments:
+        experienceLevel === "FRESHER"
+          ? []
+          : [
+              {
+                employer: "Test Employer",
+                designation: "Engineer",
+                fromDate: "2018-01-01",
+                isCurrent: true,
+              },
+            ],
       // Required profile field (replaced the contact-reference document).
       customFields: [{ fieldKey: "contactNumbers", value: "HOD: +919800000001, Manager: +919800000002" }],
     },
@@ -318,7 +325,7 @@ export async function uploadMandatoryDocuments(
   });
 
   for (const document of documents.body.data) {
-    if (!document.isMandatory) continue;
+    if (!(document.requiredForCandidate ?? document.isMandatory)) continue;
     const response = await api({
       method: "post",
       path: `/api/cases/${candidate.caseId}/documents/${document.requirementId}/upload`,

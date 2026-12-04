@@ -67,6 +67,10 @@ export const DOCUMENT_TYPE_SEED = [
 export const RETIRED_DOCUMENT_TYPE_CODES = [
   "DECLARED_DOCUMENT", // "Documents for authenticity check"
   "CONTACT_REFERENCE", // replaced by the contactNumbers profile field
+  // Older duplicates of documents the package already asks for:
+  "EDUCATION_CERTIFICATE", // "Education certificate" -> UG/PG mark sheet & degree certificate
+  "MARKSHEET", // "Marksheet" -> 10th / 12th / UG-PG mark sheets
+  "OFFER_LETTER", // "Offer or appointment letter" -> previous company offer / appointment letter
 ] as const;
 
 export const CHECK_DEFINITION_SEED = [

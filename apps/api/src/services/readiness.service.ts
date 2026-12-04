@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { getDatabase, schema } from "../db/client.js";
 import { collectMissingProfileFields } from "../modules/candidates/profile.service.js";
 import { getBooleanConfig } from "./config.service.js";
+import { asExperienceLevel, documentIsSatisfied, requirementIsRequired } from "./requirement-rules.js";
 
 /**
  * Submission readiness.
@@ -54,31 +55,9 @@ export async function evaluateReadiness(caseId: string): Promise<ReadinessResult
 
   const missingProfileFields = await collectMissingProfileFields(caseRow.profileId, caseRow.packageId);
 
-  const documents = await db
-    .select({
-      id: schema.documents.id,
-      requirementId: schema.documents.requirementId,
-      label: schema.documents.label,
-      status: schema.documents.status,
-      isMandatory: schema.documentRequirements.isMandatory,
-      currentVersionId: schema.documents.currentVersionId,
-    })
-    .from(schema.documents)
-    .innerJoin(
-      schema.documentRequirements,
-      eq(schema.documentRequirements.id, schema.documents.requirementId),
-    )
-    .where(eq(schema.documents.caseId, caseId));
-
-  const missingDocuments: ReadinessMissingDocuments[] = documents
-    .filter(
-      (document) =>
-        document.isMandatory &&
-        (document.status === "MISSING" ||
-          document.status === "REJECTED" ||
-          document.status === "CLARIFICATION_REQUIRED" ||
-          !document.currentVersionId),
-    )
+  const progress = await documentProgress(caseId, caseRow.profileId);
+  const missingDocuments: ReadinessMissingDocuments[] = progress.required
+    .filter((document) => !document.satisfied)
     .map((document) => ({
       requirementId: document.requirementId,
       label: document.label,
@@ -146,6 +125,57 @@ export async function evaluateReadiness(caseId: string): Promise<ReadinessResult
       openClarifications,
     },
   };
+}
+
+export interface RequiredDocumentState {
+  requirementId: string;
+  label: string;
+  status: string;
+  isMandatory: boolean;
+  satisfied: boolean;
+}
+
+/**
+ * The documents this candidate has to provide (mandatory, and applicable to
+ * their experience level) and whether each is done. A document counts as done
+ * when it has a usable upload, or the candidate said they do not have it.
+ */
+export async function documentProgress(
+  caseId: string,
+  profileId: string,
+): Promise<{ required: RequiredDocumentState[]; completed: number; total: number }> {
+  const { db } = getDatabase();
+  const [profile] = await db
+    .select({ experienceLevel: schema.candidateProfiles.experienceLevel })
+    .from(schema.candidateProfiles)
+    .where(eq(schema.candidateProfiles.id, profileId))
+    .limit(1);
+  const level = asExperienceLevel(profile?.experienceLevel);
+
+  const rows = await db
+    .select({
+      requirementId: schema.documents.requirementId,
+      label: schema.documents.label,
+      status: schema.documents.status,
+      currentVersionId: schema.documents.currentVersionId,
+      isMandatory: schema.documentRequirements.isMandatory,
+      appliesTo: schema.documentRequirements.appliesTo,
+    })
+    .from(schema.documents)
+    .innerJoin(schema.documentRequirements, eq(schema.documentRequirements.id, schema.documents.requirementId))
+    .where(eq(schema.documents.caseId, caseId));
+
+  const required = rows
+    .filter((row) => requirementIsRequired(row, level))
+    .map((row) => ({
+      requirementId: row.requirementId,
+      label: row.label,
+      status: row.status,
+      isMandatory: row.isMandatory,
+      satisfied: documentIsSatisfied(row),
+    }));
+  const completed = required.filter((document) => document.satisfied).length;
+  return { required, completed, total: required.length };
 }
 
 /** Lists the requirement ids a candidate still has to satisfy. */

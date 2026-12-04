@@ -118,6 +118,8 @@ policy choice that materially changes the score. **Confirmation required.**
 | Working assumption | `document_requirements` rows per package, each with `is_mandatory`. The dev seed creates a conservative standard package: one identity document, one address proof, one education document, one employment document, one authenticity document. |
 | Location | `document_requirements`, `bgv_packages` |
 
+**Freshers and missing documents (built, open for confirmation).** Employment and salary documents (`applies_to = EXPERIENCED`) are not asked of a candidate who says they are a fresher, and their employment checks are marked not applicable on submission. A candidate may say "I don't have this document" with a reason for any document except identity documents (PAN, Aadhaar); it then counts as done and staff see the reason. The organisation should confirm (a) that identity documents are the only ones that can never be skipped, and (b) that a fresher's score should leave employment checks out rather than count them as zero.
+
 ---
 
 ## D-09 — Provisional scoring

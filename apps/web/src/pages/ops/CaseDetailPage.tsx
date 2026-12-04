@@ -23,6 +23,7 @@ interface CaseDetail {
   scoreOutcome: string | null;
   eligibilityResult: string | null;
   openClarificationCount: number;
+  experienceLevel: "FRESHER" | "EXPERIENCED" | null;
   profileCompletion: { completed: number; total: number; percentage: number };
   documentCompletion: { completed: number; total: number; percentage: number };
   submissionReady: boolean;
@@ -58,6 +59,10 @@ interface DocumentRow {
   label: string;
   status: string;
   versionCount: number;
+  /** False when the candidate was not asked for it (e.g. payslips for a fresher). */
+  applicable: boolean;
+  requiredForCandidate: boolean;
+  notAvailableReason: string | null;
   currentVersion: {
     id: string;
     originalFilename: string;
@@ -214,6 +219,9 @@ export function CaseDetailPage() {
           <p className="mt-1 text-sm text-ink-600">
             <span className="font-mono">{data.caseNumber}</span> ·{" "}
             <span className="font-mono">{data.candidateId}</span> · {data.packageName}
+          </p>
+          <p className="mt-2">
+            <ExperienceBadge level={data.experienceLevel} />
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -403,12 +411,33 @@ export function CaseDetailPage() {
                         ) : null}
                       </p>
                     </>
+                  ) : document.status === "NOT_AVAILABLE" ? (
+                    <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900 ring-1 ring-inset ring-amber-200">
+                      <span className="font-semibold">Candidate does not have this document.</span> Reason:{" "}
+                      {document.notAvailableReason}
+                    </p>
+                  ) : !document.applicable ? (
+                    <p className="mt-0.5 text-xs text-ink-500">Not asked of this candidate</p>
                   ) : (
-                    <p className="mt-0.5 text-xs text-ink-500">Not uploaded</p>
+                    <p className="mt-0.5 text-xs text-ink-500">
+                      Not uploaded{document.requiredForCandidate ? "" : " (optional)"}
+                    </p>
                   )}
                 </div>
-                <StatusBadge tone={document.status === "ACCEPTED" ? "success" : "info"}>
-                  {document.status.replace(/_/g, " ").toLowerCase()}
+                <StatusBadge
+                  tone={
+                    document.status === "ACCEPTED"
+                      ? "success"
+                      : document.status === "NOT_AVAILABLE"
+                        ? "warning"
+                        : !document.applicable && !document.currentVersion
+                          ? "neutral"
+                          : "info"
+                  }
+                >
+                  {!document.applicable && !document.currentVersion && document.status === "MISSING"
+                    ? "not needed"
+                    : document.status.replace(/_/g, " ").toLowerCase()}
                 </StatusBadge>
                 {document.currentVersion ? (
                   <button
@@ -726,4 +755,27 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Fresher / experienced, as the candidate stated it. */
+function ExperienceBadge({ level }: { level: "FRESHER" | "EXPERIENCED" | null }) {
+  if (level === "FRESHER") {
+    return (
+      <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-800 ring-1 ring-inset ring-sky-200">
+        Fresher · employment checks do not apply
+      </span>
+    );
+  }
+  if (level === "EXPERIENCED") {
+    return (
+      <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-800 ring-1 ring-inset ring-violet-200">
+        Experienced
+      </span>
+    );
+  }
+  return (
+    <span className="rounded-full bg-ink-100 px-2.5 py-0.5 text-xs font-semibold text-ink-600">
+      Fresher / experienced not stated yet
+    </span>
+  );
 }

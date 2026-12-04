@@ -1,6 +1,7 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { and, asc, eq } from "drizzle-orm";
 import {
+  requirementAppliesTo,
   acceptConsentSchema,
   updateProfileSchema,
 } from "@checkiq/contracts";
@@ -11,7 +12,8 @@ import { forbidden, notFound } from "../../lib/errors.js";
 import { newId } from "../../lib/ids.js";
 import { recordAudit } from "../../services/audit.service.js";
 import { findCandidateCase } from "../../services/access.service.js";
-import { evaluateReadiness } from "../../services/readiness.service.js";
+import { documentProgress, evaluateReadiness } from "../../services/readiness.service.js";
+import { asExperienceLevel, requirementIsRequired } from "../../services/requirement-rules.js";
 import { notifyCandidate, queueNotification } from "../../services/notification.service.js";
 import { CANDIDATE_VISIBLE_STATUSES } from "../cases/case-state.js";
 import {
@@ -96,21 +98,10 @@ candidateRouter.put(
           variables: { candidateName: req.principal!.fullName },
         });
 
-        // Tell the candidate what is still outstanding.
-        const outstanding = await db
-          .select({ id: schema.documents.id })
-          .from(schema.documents)
-          .innerJoin(
-            schema.documentRequirements,
-            eq(schema.documentRequirements.id, schema.documents.requirementId),
-          )
-          .where(
-            and(
-              eq(schema.documents.caseId, caseRow.id),
-              eq(schema.documentRequirements.isMandatory, true),
-              eq(schema.documents.status, "MISSING"),
-            ),
-          );
+        // Tell the candidate what is still outstanding (only documents that apply to them).
+        const outstanding = (await documentProgress(caseRow.id, profileId)).required.filter(
+          (document) => !document.satisfied,
+        );
 
         if (outstanding.length > 0) {
           await notifyCandidate(
@@ -250,6 +241,7 @@ candidateRouter.get("/dashboard", authenticateCandidate, async (req, res) => {
       label: schema.documents.label,
       status: schema.documents.status,
       isMandatory: schema.documentRequirements.isMandatory,
+      appliesTo: schema.documentRequirements.appliesTo,
       requirementId: schema.documents.requirementId,
       currentVersionId: schema.documents.currentVersionId,
       reviewerRemarks: schema.documents.reviewerRemarks,
@@ -302,13 +294,21 @@ candidateRouter.get("/dashboard", authenticateCandidate, async (req, res) => {
         consent: readiness.missing.consent,
         openClarifications: readiness.missing.openClarifications,
       },
-      documents: documents.map((document) => ({
+      documents: documents
+        .filter(
+          (document) =>
+            requirementAppliesTo(document.appliesTo, asExperienceLevel(profile.experienceLevel)) ||
+            Boolean(document.currentVersionId) ||
+            document.status === "NOT_AVAILABLE",
+        )
+        .map((document) => ({
         id: document.id,
         requirementId: document.requirementId,
         label: document.label,
         status: document.status,
-        isMandatory: document.isMandatory,
+        isMandatory: requirementIsRequired(document, asExperienceLevel(profile.experienceLevel)),
         uploaded: Boolean(document.currentVersionId),
+        notAvailable: document.status === "NOT_AVAILABLE",
         reviewerRemarks: document.status === "CLARIFICATION_REQUIRED" ? document.reviewerRemarks : null,
       })),
       clarifications: clarifications.map((clarification) => ({

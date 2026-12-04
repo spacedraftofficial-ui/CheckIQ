@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Upload, History, X, FileText, AlertCircle, FileImage, File, Download, Eye, CheckCircle2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { ApiError, downloadDocument, request, viewDocument } from "../../lib/api";
 import { EmptyState, ErrorState, LoadingBlock, StatusBadge } from "../../components/States";
 
@@ -23,6 +24,11 @@ interface DocumentRow {
   currentVersion: DocumentVersion | null;
   versionCount: number;
   reviewerRemarks: string | null;
+  /** True when this candidate has to provide it (false = optional for them). */
+  requiredForCandidate: boolean;
+  /** Whether they may say they do not have it (not for PAN / Aadhaar). */
+  allowNotAvailable: boolean;
+  notAvailableReason: string | null;
 }
 
 const documentStatusTone: Record<string, "neutral" | "info" | "success" | "warning" | "danger"> = {
@@ -33,7 +39,15 @@ const documentStatusTone: Record<string, "neutral" | "info" | "success" | "warni
   REJECTED: "danger",
   CLARIFICATION_REQUIRED: "warning",
   SUPERSEDED: "neutral",
+  NOT_AVAILABLE: "warning",
 };
+
+/** Plain words for a document's state, from the candidate's point of view. */
+function statusText(document: DocumentRow): string {
+  if (document.status === "NOT_AVAILABLE") return "not available";
+  if (document.status === "MISSING") return document.requiredForCandidate ? "required" : "optional";
+  return document.status.replace(/_/g, " ").toLowerCase();
+}
 
 const ACCEPT_TYPES = ".pdf,.jpg,.jpeg,.png";
 const MAX_SIZE_TEXT = "Maximum 3 MB per file";
@@ -117,6 +131,16 @@ export function DocumentsPage() {
   const [batch, setBatch] = useState<{ done: number; total: number } | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
   const [versionsFor, setVersionsFor] = useState<string | null>(null);
+  // "I don't have this document": which card has its reason box open, and the text typed.
+  const [unavailableFor, setUnavailableFor] = useState<string | null>(null);
+  const [unavailableReason, setUnavailableReason] = useState("");
+  const [savingUnavailable, setSavingUnavailable] = useState<string | null>(null);
+
+  const profile = useQuery({
+    queryKey: ["candidate", "profile"],
+    queryFn: () => request<{ experienceLevel: "FRESHER" | "EXPERIENCED" | null }>("/profile"),
+  });
+  const experienceLevel = profile.data?.experienceLevel ?? null;
 
   const dashboard = useQuery({
     queryKey: ["candidate", "dashboard"],
@@ -184,6 +208,26 @@ export function DocumentsPage() {
   };
 
   const refreshAfterUpload = () => queryClient.invalidateQueries({ queryKey: ["candidate"] });
+
+  /** Saves, or (reason = null) takes back, "I don't have this document". */
+  const setNotAvailable = async (document: DocumentRow, reason: string | null) => {
+    if (!resolvedCaseId) return;
+    setSavingUnavailable(document.id);
+    setCardError(document.id, null);
+    try {
+      await request<unknown>(
+        "/cases/" + resolvedCaseId + "/documents/" + document.requirementId + "/not-available",
+        reason === null ? { method: "DELETE" } : { method: "PUT", body: { reason } },
+      );
+      setUnavailableFor(null);
+      setUnavailableReason("");
+      await refreshAfterUpload();
+    } catch (error) {
+      setCardError(document.id, error instanceof ApiError ? error.message : "That could not be saved. Please try again.");
+    } finally {
+      setSavingUnavailable(null);
+    }
+  };
 
   const handleUpload = async (document: DocumentRow) => {
     if (await uploadOne(document)) await refreshAfterUpload();
@@ -255,6 +299,28 @@ export function DocumentsPage() {
           </div>
         </div>
       </header>
+
+      {experienceLevel === null && !profile.isLoading ? (
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+          <span>
+            Are you a fresher? Say so on{" "}
+            <Link to="/profile" className="font-semibold underline underline-offset-2">
+              your profile
+            </Link>{" "}
+            first. Freshers are not asked for an offer letter, relieving letter or payslips.
+          </span>
+        </div>
+      ) : null}
+      {experienceLevel === "FRESHER" ? (
+        <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900" role="status">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />
+          <span>
+            You told us this is your first job, so employment documents (offer letter, relieving letter, payslips) are
+            not needed.
+          </span>
+        </div>
+      ) : null}
 
       {pageError ? (
         <div
@@ -342,8 +408,17 @@ export function DocumentsPage() {
             const isUploading = uploadingIds.has(document.id);
             const selected = selectedFiles[document.id];
             const cardError = cardErrors[document.id];
-            const dotClass = DotToneFor(document.status, uploaded);
-            const accent = accentFor(document.status, uploaded);
+            // An optional document that is still missing should not look like an error.
+            const visualStatus =
+              document.status === "MISSING" && !document.requiredForCandidate
+                ? "OPTIONAL"
+                : document.status === "NOT_AVAILABLE"
+                  ? "CLARIFICATION_REQUIRED"
+                  : document.status;
+            const dotClass = DotToneFor(visualStatus, uploaded);
+            const accent = accentFor(visualStatus, uploaded);
+            const isUnavailable = document.status === "NOT_AVAILABLE";
+            const canSayUnavailable = document.allowNotAvailable && !uploaded && !isUnavailable;
             return (
               <li
                 key={document.id}
@@ -363,8 +438,12 @@ export function DocumentsPage() {
                         {document.label}
                       </h2>
                     </div>
-                    <StatusBadge tone={documentStatusTone[document.status] ?? "neutral"}>
-                      {document.status.replace(/_/g, " ").toLowerCase()}
+                    <StatusBadge
+                      tone={
+                        visualStatus === "OPTIONAL" ? "neutral" : (documentStatusTone[document.status] ?? "neutral")
+                      }
+                    >
+                      {statusText(document)}
                     </StatusBadge>
                   </div>
 
@@ -424,10 +503,25 @@ export function DocumentsPage() {
                         <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
                       </div>
                     </div>
+                  ) : isUnavailable ? (
+                    <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
+                      <p className="font-semibold">You said you don't have this document</p>
+                      <p className="mt-0.5 break-words text-amber-800">Reason: {document.notAvailableReason}</p>
+                      <button
+                        type="button"
+                        className="mt-2 text-sm font-semibold text-amber-900 underline underline-offset-2 hover:text-amber-700 disabled:opacity-60"
+                        disabled={savingUnavailable === document.id}
+                        onClick={() => void setNotAvailable(document, null)}
+                      >
+                        {savingUnavailable === document.id ? "Saving…" : "I have it now"}
+                      </button>
+                    </div>
                   ) : (
                     <div className="mt-4 flex items-center gap-2">
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-slate-400" aria-hidden="true" />
-                      <p className="text-sm text-slate-500">Not yet uploaded</p>
+                      <p className="text-sm text-slate-500">
+                        {document.requiredForCandidate ? "Not yet uploaded" : "Optional: upload it if you have it"}
+                      </p>
                     </div>
                   )}
 
@@ -520,6 +614,59 @@ export function DocumentsPage() {
                       {isUploading ? "Uploading…" : document.currentVersion ? "Replace" : "Upload"}
                     </button>
                   </div>
+
+                  {canSayUnavailable ? (
+                    unavailableFor === document.id ? (
+                      <form
+                        className="mt-4 space-y-2 rounded-2xl bg-slate-50 p-3.5 ring-1 ring-inset ring-slate-200"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          void setNotAvailable(document, unavailableReason.trim());
+                        }}
+                      >
+                        <label className="block text-sm font-semibold text-slate-800" htmlFor={"reason-" + document.id}>
+                          Why don't you have this document?
+                        </label>
+                        <textarea
+                          id={"reason-" + document.id}
+                          rows={3}
+                          maxLength={500}
+                          className="block w-full rounded-xl border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          placeholder="For example: my college has not issued the TC yet"
+                          value={unavailableReason}
+                          onChange={(event) => setUnavailableReason(event.target.value)}
+                        />
+                        <p className="text-xs text-slate-500">The verification team will see this reason.</p>
+                        <div className="flex gap-2">
+                          <button
+                            type="submit"
+                            className="rounded-xl bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-60"
+                            disabled={savingUnavailable === document.id || unavailableReason.trim().length < 5}
+                          >
+                            {savingUnavailable === document.id ? "Saving…" : "Save"}
+                          </button>
+                          <button
+                            type="button"
+                            className="rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                            onClick={() => setUnavailableFor(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        className="mt-3 self-start text-sm font-semibold text-slate-500 underline underline-offset-2 hover:text-slate-800"
+                        onClick={() => {
+                          setUnavailableFor(document.id);
+                          setUnavailableReason("");
+                        }}
+                      >
+                        I don't have this document
+                      </button>
+                    )
+                  ) : null}
 
                   {document.versionCount > 0 ? (
                     <button

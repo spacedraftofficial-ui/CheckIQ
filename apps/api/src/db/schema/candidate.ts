@@ -37,6 +37,8 @@ export const candidateProfiles = mysqlTable(
     passportExpiry: date("passport_expiry", { mode: "string" }),
     drivingLicenceNumberEncrypted: varchar("driving_licence_number_encrypted", { length: 512 }),
     profileCompleted: boolean("profile_completed").notNull().default(false),
+    /** FRESHER or EXPERIENCED, chosen by the candidate. Null until they choose. */
+    experienceLevel: varchar("experience_level", { length: 16 }),
     lastProfileChangeAt: timestamp("last_profile_change_at", { mode: "date", fsp: 3 }),
     createdAt: timestamp("created_at", { mode: "date", fsp: 3 }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),

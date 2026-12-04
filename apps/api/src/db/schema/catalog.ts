@@ -119,6 +119,10 @@ export const documentRequirements = mysqlTable(
     description: varchar("description", { length: 1000 }),
     isMandatory: boolean("is_mandatory").notNull().default(true),
     maxVersions: int("max_versions").notNull().default(10),
+    /** Who must provide it: ALL, EXPERIENCED (not freshers), FRESHER, or RETIRED (no one). */
+    appliesTo: varchar("applies_to", { length: 16 }).notNull().default("ALL"),
+    /** Whether a candidate may say they do not have this document, with a reason. */
+    allowNotAvailable: boolean("allow_not_available").notNull().default(true),
     displayOrder: int("display_order").notNull().default(0),
     createdAt: timestamp("created_at", { mode: "date", fsp: 3 }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),

@@ -34,6 +34,7 @@ const outcomes = [
   { value: "UNABLE_TO_VERIFY", label: "Unable to verify" },
   { value: "DISCREPANCY_FOUND", label: "Discrepancy found" },
   { value: "REJECTED", label: "Rejected" },
+  { value: "NOT_APPLICABLE", label: "Not applicable (left out of the score)" },
 ];
 
 export function VerificationPage() {

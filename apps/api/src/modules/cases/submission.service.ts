@@ -1,4 +1,4 @@
-import type { SubmitCaseResponse } from "@checkiq/contracts";
+import { EXPERIENCE_ONLY_CHECK_TYPES, type SubmitCaseResponse } from "@checkiq/contracts";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDatabase, schema } from "../../db/client.js";
 import { conflict, preconditionFailed } from "../../lib/errors.js";
@@ -95,6 +95,30 @@ export async function submitCase(
             patch: { submittedAt },
           },
         );
+
+        // A fresher has no employment to verify: those checks do not apply
+        // and are left out of the score, instead of waiting on a verifier.
+        const [owner] = await tx
+          .select({ experienceLevel: schema.candidateProfiles.experienceLevel })
+          .from(schema.candidateProfiles)
+          .where(eq(schema.candidateProfiles.id, caseRow.profileId))
+          .limit(1);
+        if (owner?.experienceLevel === "FRESHER") {
+          await tx
+            .update(schema.verificationChecks)
+            .set({
+              status: "NOT_APPLICABLE",
+              remarks: "Not applicable: the candidate is a fresher.",
+              updatedAt: new Date(),
+            })
+            .where(
+              and(
+                eq(schema.verificationChecks.caseId, caseId),
+                eq(schema.verificationChecks.status, "NOT_SUBMITTED"),
+                inArray(schema.verificationChecks.checkTypeCode, [...EXPERIENCE_ONLY_CHECK_TYPES]),
+              ),
+            );
+        }
 
         // The checks are now in scope for verification.
         await tx

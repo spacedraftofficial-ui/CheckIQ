@@ -322,7 +322,10 @@ verificationRouter.post(
 
     const body = req.body;
     if (
-      (body.status === "DISCREPANCY_FOUND" || body.status === "REJECTED" || body.status === "UNABLE_TO_VERIFY") &&
+      (body.status === "DISCREPANCY_FOUND" ||
+        body.status === "REJECTED" ||
+        body.status === "UNABLE_TO_VERIFY" ||
+        body.status === "NOT_APPLICABLE") &&
       !body.remarks
     ) {
       throw validationError("Remarks are required for this outcome");

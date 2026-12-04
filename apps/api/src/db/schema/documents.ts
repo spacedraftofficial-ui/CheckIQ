@@ -46,6 +46,8 @@ export const documents = mysqlTable(
     reviewerRemarks: varchar("reviewer_remarks", { length: 2000 }),
     evidenceReference: varchar("evidence_reference", { length: 500 }),
     versionCount: int("version_count").notNull().default(0),
+    /** Set when the candidate says they do not have this document (status NOT_AVAILABLE). */
+    notAvailableReason: varchar("not_available_reason", { length: 500 }),
     createdAt: timestamp("created_at", { mode: "date", fsp: 3 }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow().onUpdateNow(),
   },

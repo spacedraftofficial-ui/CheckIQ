@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { experienceLevelSchema } from "./enums.js";
 
 export const GENDER_VALUES = ["MALE", "FEMALE", "NON_BINARY", "PREFER_NOT_TO_SAY"] as const;
 export const genderSchema = z.enum(GENDER_VALUES);
@@ -92,6 +93,7 @@ export const candidateProfileSchema = z.object({
   education: z.array(educationSchema),
   employments: z.array(employmentSchema),
   customFields: z.array(customProfileFieldValueSchema),
+  experienceLevel: experienceLevelSchema.nullable(),
   profileCompleted: z.boolean(),
   updatedAt: z.string(),
 });
@@ -120,6 +122,7 @@ export const updateProfileSchema = z.object({
   education: z.array(educationSchema).optional(),
   employments: z.array(employmentSchema).optional(),
   customFields: z.array(customProfileFieldValueSchema).optional(),
+  experienceLevel: experienceLevelSchema.optional(),
 });
 export type UpdateProfileRequest = z.infer<typeof updateProfileSchema>;
 
