@@ -497,14 +497,14 @@ export function CaseDetailPage() {
         {data.profileValues.length === 0 ? (
           <p className="mt-2 text-sm text-ink-500">No profile fields recorded.</p>
         ) : (
-          <table className="w-full text-left text-sm mt-3 divide-y divide-ink-200">
-            <thead className="border-b border-slate-200 bg-gradient-to-r from-blue-50/80 to-violet-50/80 text-xs uppercase tracking-wide text-slate-500">
+          <table className="mt-3 w-full table-fixed overflow-hidden rounded-xl text-left text-sm ring-1 ring-slate-200">
+            <thead className="border-b border-slate-200 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                <th scope="col" className="px-3 py-2">Field</th>
+                <th scope="col" className="w-1/3 px-3 py-2">Field</th>
                 <th scope="col" className="px-3 py-2">Value</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-ink-200">
+            <tbody className="divide-y divide-slate-100">
               {data.profileValues.map((field) => (
                 <tr key={field.fieldKey}>
                   <td className="px-3 py-2 font-medium text-ink-900">

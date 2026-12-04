@@ -66,6 +66,28 @@ const statusTone: Record<string, "neutral" | "info" | "success" | "warning" | "d
   CLOSED: "neutral",
 };
 
+/** Short status names so the Status column stays narrow; the full name is in the tooltip. */
+const statusLabel: Record<string, string> = {
+  DRAFT: "Draft",
+  BGV_INVITED: "Invited",
+  REGISTRATION_PENDING: "Registering",
+  DOCUMENT_UPLOAD_IN_PROGRESS: "Collecting docs",
+  SUBMITTED: "Submitted",
+  VERIFICATION_IN_PROGRESS: "Verifying",
+  CLARIFICATION_REQUIRED: "Clarification",
+  VERIFICATION_COMPLETED: "Verified",
+  BGV_SCORE_GENERATED: "Scored",
+  BGV_REVIEW_REQUIRED: "Needs review",
+  BELOW_BGV_ELIGIBILITY_THRESHOLD: "Below threshold",
+  BGV_APPROVED: "Approved",
+  ELIGIBLE_FOR_FINAL_INTERVIEW: "Eligible",
+  CLOSED: "Closed",
+};
+
+function formatShortDate(value: string): string {
+  return new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
 const queueGroups: { key: string; label: string; icon: LucideIcon; accent: Accent }[] = [
   { key: "SUBMITTED", label: "Newly submitted", icon: Inbox, accent: "blue" },
   { key: "VERIFICATION_IN_PROGRESS", label: "Verification in progress", icon: SearchCheck, accent: "violet" },
@@ -260,103 +282,138 @@ export function OpsDashboard() {
       ) : (
         <>
           <div className="card overflow-x-auto">
-            <table className="w-full min-w-[68rem] text-left text-sm">
+            <table className="w-full min-w-[58rem] table-fixed text-left text-sm">
               <caption className="sr-only">Background verification cases</caption>
-              <thead className="border-b border-slate-200 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/80 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <colgroup>
+                <col className="w-[8.5rem] xl:w-[10rem]" />
+                <col />
+                <col className="w-[9rem] xl:w-[13rem]" />
+                <col className="w-[9rem] xl:w-[11rem]" />
+                <col className="w-[4.5rem] xl:w-[6rem]" />
+                <col className="w-[7rem] xl:w-[10rem]" />
+                <col className="w-[5.5rem] xl:w-[7rem]" />
+              </colgroup>
+              <thead className="border-b border-slate-200 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th scope="col" className="px-4 py-3">Case</th>
-                  <th scope="col" className="px-4 py-3">Candidate</th>
-                  <th scope="col" className="px-4 py-3">Position</th>
-                  <th scope="col" className="px-4 py-3">Status</th>
-                  <th scope="col" className="px-4 py-3">Verifier</th>
-                   <th scope="col" className="px-4 py-3">Score (%)</th>
-                   <th scope="col" className="px-4 py-3">Documents</th>
-                  <th scope="col" className="px-4 py-3">Updated</th>
-                  <th scope="col" className="px-4 py-3">Actions</th>
+                  <th scope="col" className="px-3 py-3">Case</th>
+                  <th scope="col" className="px-3 py-3">Candidate</th>
+                  <th scope="col" className="px-3 py-3">Position</th>
+                  <th scope="col" className="px-3 py-3">Status · verifier</th>
+                  <th scope="col" className="px-3 py-3 text-right">Score</th>
+                  <th scope="col" className="px-3 py-3">Documents</th>
+                  <th scope="col" className="px-3 py-3 text-right">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {(cases.data?.data ?? []).map((item: CaseListItem) => (
-                  <tr key={item.id} className="transition-colors hover:bg-blue-50/40">
-                    <td className="px-4 py-3">
-                      <Link
-                        to={`/ops/cases/${item.id}`}
-                        className="inline-flex whitespace-nowrap rounded-lg bg-blue-50 px-2 py-1 font-mono text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-100 transition hover:bg-blue-100"
-                      >
-                        {item.caseNumber}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex min-w-[15rem] items-start gap-3">
-                        <Initial name={item.candidateName} accent={accentFor(item.candidateId)} />
-                        <div className="min-w-0">
-                          <p className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
-                            {item.candidateName}
-                            {item.experienceLevel === "FRESHER" ? (
-                              <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-200">
-                                Fresher
-                              </span>
-                            ) : null}
-                          </p>
-                          <a
-                            href={`mailto:${item.candidateEmail}`}
-                            className="block break-all text-xs text-blue-700 hover:underline"
-                          >
-                            {item.candidateEmail}
-                          </a>
-                          <p className="font-mono text-xs text-slate-500">{item.candidateId}</p>
+                {(cases.data?.data ?? []).map((item: CaseListItem) => {
+                  const docs = Math.round(item.documentCompletion);
+                  return (
+                    <tr key={item.id} className="align-middle transition-colors hover:bg-blue-50/40">
+                      <td className="px-3 py-3">
+                        <Link
+                          to={`/ops/cases/${item.id}`}
+                          className="inline-flex whitespace-nowrap rounded-lg bg-blue-50 px-2 py-1 font-mono text-[11px] font-semibold text-blue-700 ring-1 ring-inset ring-blue-100 transition hover:bg-blue-100"
+                        >
+                          {item.caseNumber}
+                        </Link>
+                        <p className="mt-1 whitespace-nowrap text-[11px] text-slate-400" title="Last updated">
+                          {formatShortDate(item.updatedAt)}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <Initial name={item.candidateName} accent={accentFor(item.candidateId)} />
+                          <div className="min-w-0">
+                            <p className="flex min-w-0 items-center gap-1.5">
+                              <Link
+                                to={`/ops/cases/${item.id}`}
+                                className="truncate font-semibold text-slate-900 hover:text-blue-700"
+                                title={item.candidateName}
+                              >
+                                {item.candidateName}
+                              </Link>
+                              {item.experienceLevel === "FRESHER" ? (
+                                <span className="shrink-0 rounded-full bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-200">
+                                  Fresher
+                                </span>
+                              ) : null}
+                            </p>
+                            <a
+                              href={`mailto:${item.candidateEmail}`}
+                              className="block truncate text-xs text-blue-700 hover:underline"
+                              title={item.candidateEmail}
+                            >
+                              {item.candidateEmail}
+                            </a>
+                            <p className="truncate font-mono text-[11px] text-slate-400" title={item.candidateId}>
+                              {item.candidateId}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-ink-700">
-                      {item.position ?? "—"}
-                      {item.company ? (
-                        <p className="text-xs text-ink-500">{item.company}</p>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge tone={statusTone[item.status] ?? "neutral"}>
-                        {item.status.replace(/_/g, " ").toLowerCase()}
-                      </StatusBadge>
-                    </td>
-                    <td className="px-4 py-3 text-ink-700">
-                      {item.assignedVerifierName ?? "Unassigned"}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      {item.score === null ? (
-                        <span className="text-slate-400">—</span>
-                      ) : (
-                        <span className="font-semibold tabular-nums">{item.score.toFixed(2)}%</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      <div className="flex items-center gap-2">
-                        <span className="w-10 text-sm font-semibold tabular-nums">{Math.round(item.documentCompletion)}%</span>
-                        <GradientBar
-                          percent={item.documentCompletion}
-                          accent={item.documentCompletion >= 100 ? "emerald" : item.documentCompletion >= 50 ? "blue" : "amber"}
-                          className="h-2 w-16"
-                        />
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-ink-500">
-                      {new Date(item.updatedAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        className="btn-secondary text-sm"
-                        disabled={disableCase.isPending}
-                        onClick={() => {
-                          setConfirmCaseId(item.id);
-                          setConfirmAction(item.disabled ? "enable" : "disable");
-                        }}
-                      >
-                        {item.disabled ? "Enable" : "Disable"}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-3 py-3">
+                        <p className="truncate font-medium text-slate-800" title={item.position ?? undefined}>
+                          {item.position ?? "—"}
+                        </p>
+                        {item.company ? (
+                          <p className="truncate text-xs text-slate-500" title={item.company}>
+                            {item.company}
+                          </p>
+                        ) : null}
+                      </td>
+                      <td className="px-3 py-3">
+                        <span title={item.status.replace(/_/g, " ").toLowerCase()}>
+                          <StatusBadge tone={statusTone[item.status] ?? "neutral"}>
+                            {statusLabel[item.status] ?? item.status.replace(/_/g, " ").toLowerCase()}
+                          </StatusBadge>
+                        </span>
+                        {item.assignedVerifierName ? (
+                          <p className="mt-1 truncate text-xs text-slate-600" title={`Verifier: ${item.assignedVerifierName}`}>
+                            {item.assignedVerifierName}
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-xs italic text-slate-400">Unassigned</p>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        {item.score === null ? (
+                          <span className="text-slate-300">—</span>
+                        ) : (
+                          <span className="font-semibold tabular-nums text-slate-900">{item.score.toFixed(1)}%</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-2">
+                          <GradientBar
+                            percent={docs}
+                            accent={docs >= 100 ? "emerald" : docs >= 50 ? "blue" : "amber"}
+                            className="h-1.5 flex-1"
+                          />
+                          <span className="w-9 text-right text-xs font-semibold tabular-nums text-slate-700">{docs}%</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <button
+                          type="button"
+                          className={`btn-sm ${
+                            item.disabled
+                              ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-100"
+                              : "bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:ring-rose-200"
+                          }`}
+                          disabled={disableCase.isPending}
+                          onClick={() => {
+                            setConfirmCaseId(item.id);
+                            setConfirmAction(item.disabled ? "enable" : "disable");
+                          }}
+                        >
+                          {item.disabled ? "Enable" : "Disable"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

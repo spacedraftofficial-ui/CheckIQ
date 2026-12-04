@@ -88,16 +88,16 @@ export function ReportPage() {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[40rem] text-left text-sm">
               <caption className="sr-only">Individual verification results</caption>
-              <thead className="border-b border-ink-200 bg-ink-50 text-xs uppercase tracking-wide text-ink-500">
+              <thead className="border-b border-slate-200 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th scope="col" className="px-3 py-2">Check</th>
-                  <th scope="col" className="px-3 py-2">Status</th>
-                  <th scope="col" className="px-3 py-2">Outcome</th>
-                  <th scope="col" className="px-3 py-2">Verifier</th>
-                  <th scope="col" className="px-3 py-2">Remarks</th>
+                  <th scope="col" className="w-[28%] px-3 py-2">Check</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2">Status</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2">Outcome</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2">Verifier</th>
+                  <th scope="col" className="w-[30%] px-3 py-2">Remarks</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-ink-200">
+              <tbody className="divide-y divide-slate-100">
                 {report.verificationResults.map((result) => (
                   <tr key={`${result.checkTypeCode}-${result.label}`}>
                     <td className="px-3 py-2 font-medium text-ink-900">{result.label}</td>

@@ -288,41 +288,55 @@ export function AdminUsersPage({ showDeleted = false, userType = "candidate" }: 
         <EmptyState title={`No ${noun} found`} description={hasActiveFilters ? "Try clearing the filters." : undefined} />
       ) : (
         <div className="card overflow-x-auto">
-          <table className="w-full min-w-[66rem] text-left text-sm">
+          <table className="w-full min-w-[52rem] table-fixed text-left text-sm">
             <caption className="sr-only">{title}</caption>
-            <thead className="border-b border-slate-200 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/80 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <colgroup>
+              <col />
+              {userType === "staff" || showDeleted ? <col className="w-[12rem]" /> : null}
+              <col className="w-[10rem]" />
+              <col className="w-[7rem]" />
+              <col className="w-[9.5rem]" />
+              <col className="w-[6rem]" />
+            </colgroup>
+            <thead className="border-b border-slate-200 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                <th scope="col" className="px-4 py-3">Name</th>
-                <th scope="col" className="px-4 py-3">Email</th>
+                <th scope="col" className="px-3 py-3">User</th>
                 {userType === "staff" || showDeleted ? (
-                  <th scope="col" className="px-4 py-3">Roles</th>
+                  <th scope="col" className="px-3 py-3">Roles</th>
                 ) : null}
-                <th scope="col" className="px-4 py-3">Email verification</th>
-                <th scope="col" className="px-4 py-3">Account status</th>
-                <th scope="col" className="px-4 py-3">Last sign-in</th>
-                <th scope="col" className="px-4 py-3">Actions</th>
+                <th scope="col" className="px-3 py-3">Email</th>
+                <th scope="col" className="px-3 py-3">Account</th>
+                <th scope="col" className="px-3 py-3">Last sign-in</th>
+                <th scope="col" className="px-3 py-3 text-right">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {usersData.data.map((user) => (
                 <tr key={user.id} className="transition-colors hover:bg-blue-50/40">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
+                  <td className="px-3 py-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <Initial name={user.fullName} accent={accentFor(user.id)} />
                       <div className="min-w-0">
-                        <Link
-                          to={`/admin/users/${user.id}`}
-                          className="font-semibold text-slate-900 hover:text-blue-700 hover:underline"
-                        >
-                          {user.fullName}
-                        </Link>
-                        {user.id === currentUser?.id && <span className="ml-2 text-xs text-slate-500">(you)</span>}
+                        <p className="flex min-w-0 items-center gap-1.5">
+                          <Link
+                            to={`/admin/users/${user.id}`}
+                            className="truncate font-semibold text-slate-900 hover:text-blue-700 hover:underline"
+                            title={user.fullName}
+                          >
+                            {user.fullName}
+                          </Link>
+                          {user.id === currentUser?.id && <span className="shrink-0 text-xs text-slate-500">(you)</span>}
+                        </p>
+                        <p className="truncate text-xs text-slate-500" title={user.email}>
+                          {user.email}
+                        </p>
                       </div>
                     </div>
                   </td>
-                  <td className="min-w-[15rem] px-4 py-3 text-slate-700 break-all">{user.email}</td>
                   {userType === "staff" || showDeleted ? (
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <div className="flex flex-wrap gap-1">
                         {user.roles.length === 0 ? (
                           <span className="text-xs text-ink-400">No active role</span>
@@ -336,8 +350,8 @@ export function AdminUsersPage({ showDeleted = false, userType = "candidate" }: 
                       </div>
                     </td>
                   ) : null}
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
+                  <td className="px-3 py-3">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <StatusBadge tone={user.isEmailVerified ? "success" : "warning"}>
                         {user.isEmailVerified ? "Verified" : "Unverified"}
                       </StatusBadge>
@@ -353,7 +367,7 @@ export function AdminUsersPage({ showDeleted = false, userType = "candidate" }: 
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3">
                     {user.deletedAt ? (
                       <StatusBadge tone="neutral">Deleted</StatusBadge>
                     ) : (
@@ -362,21 +376,29 @@ export function AdminUsersPage({ showDeleted = false, userType = "candidate" }: 
                       </StatusBadge>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-xs text-ink-500">
-                    {user.lastLoginAt
-                      ? new Date(user.lastLoginAt).toLocaleString(undefined, {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        })
-                      : "Never"}
+                  <td className="px-3 py-3 text-xs text-slate-500">
+                    {user.lastLoginAt ? (
+                      <>
+                        <span className="block text-slate-700">
+                          {new Date(user.lastLoginAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
+                        </span>
+                        {new Date(user.lastLoginAt).toLocaleTimeString(undefined, { timeStyle: "short" })}
+                      </>
+                    ) : (
+                      <span className="italic text-slate-400">Never</span>
+                    )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3 text-right">
                     {user.deletedAt ? (
-                      <span className="text-sm text-ink-400 italic">Deleted</span>
+                      <span className="text-xs italic text-slate-400">Deleted</span>
                     ) : canToggle(user) ? (
                       <button
                         type="button"
-                        className="btn-secondary text-sm"
+                        className={`btn-sm ${
+                          user.isActive
+                            ? "bg-white text-slate-600 ring-1 ring-inset ring-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:ring-rose-200"
+                            : "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-100"
+                        }`}
                         disabled={setActive.isPending}
                         onClick={() => setConfirmTarget(user)}
                       >

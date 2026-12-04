@@ -378,14 +378,14 @@ export function UserDetailPage() {
         {data.profileValues.length === 0 ? (
           <p className="mt-2 text-sm text-ink-500">No profile fields recorded.</p>
         ) : (
-          <table className="w-full text-left text-sm mt-3 divide-y divide-ink-200">
-            <thead className="border-b border-ink-200 bg-ink-50 text-xs uppercase tracking-wide text-ink-500">
+          <table className="mt-3 w-full table-fixed overflow-hidden rounded-xl text-left text-sm ring-1 ring-slate-200">
+            <thead className="border-b border-slate-200 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <tr>
-                <th scope="col" className="px-3 py-2">Field</th>
+                <th scope="col" className="w-1/3 px-3 py-2">Field</th>
                 <th scope="col" className="px-3 py-2">Value</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-ink-200">
+            <tbody className="divide-y divide-slate-100">
               {data.profileValues.map((field) => (
                 <tr key={field.fieldKey}>
                   <td className="px-3 py-2 font-medium text-ink-900">
@@ -408,8 +408,8 @@ export function UserDetailPage() {
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-ink-200 bg-ink-50 text-xs uppercase tracking-wide text-ink-500">
-                <tr>
+              <thead className="border-b border-slate-200 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/80 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <tr className="whitespace-nowrap">
                   <th scope="col" className="px-3 py-2">Case</th>
                   <th scope="col" className="px-3 py-2">Status</th>
                   <th scope="col" className="px-3 py-2">Submitted</th>
@@ -417,11 +417,11 @@ export function UserDetailPage() {
                   <th scope="col" className="px-3 py-2" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-ink-200">
+              <tbody className="divide-y divide-slate-100">
                 {data.associatedCases.map((c) => (
                   <tr key={c.id}>
                     <td className="px-3 py-2">
-                      <span className="font-mono text-xs font-semibold text-brand-700">{c.caseNumber}</span>
+                      <span className="whitespace-nowrap rounded-lg bg-blue-50 px-2 py-1 font-mono text-[11px] font-semibold text-blue-700 ring-1 ring-inset ring-blue-100">{c.caseNumber}</span>
                     </td>
                     <td className="px-3 py-2">
                       <StatusBadge tone="neutral">{c.status.replace(/_/g, " ").toLowerCase()}</StatusBadge>
@@ -429,15 +429,15 @@ export function UserDetailPage() {
                     <td className="px-3 py-2 text-ink-600">
                       {c.submittedAt ? new Date(c.submittedAt).toLocaleDateString() : "—"}
                     </td>
-                    <td className="px-3 py-2 text-xs text-ink-500">
-                      {new Date(c.createdAt).toLocaleString()}
+                    <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-500">
+                      {new Date(c.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                     </td>
                     <td className="px-3 py-2 text-right">
                       <Link
                         to={`/ops/cases/${c.id}`}
-                        className="text-xs font-semibold text-brand-700 underline"
+                        className="whitespace-nowrap text-xs font-semibold text-blue-700 hover:underline"
                       >
-                        View case
+                        View case →
                       </Link>
                     </td>
                   </tr>
