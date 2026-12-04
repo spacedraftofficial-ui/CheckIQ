@@ -57,15 +57,15 @@
  * `@apply`.
  */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-ink-900 transition-all duration-200 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100;
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold text-ink-900 transition-all duration-200 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100;
 }
 
 @utility btn-primary {
-  @apply btn bg-brand-600 text-white hover:bg-brand-700 hover:shadow-lg active:scale-[0.97];
+  @apply btn bg-gradient-to-r from-blue-600 to-violet-500 text-white shadow-md shadow-blue-500/25 hover:from-blue-700 hover:to-violet-600 hover:shadow-lg hover:shadow-blue-500/30 active:scale-[0.97];
 }
 
 @utility btn-secondary {
-  @apply btn border border-ink-300 bg-white text-ink-800 hover:bg-ink-50 hover:shadow active:scale-[0.97];
+  @apply btn border border-slate-200 bg-white text-ink-800 shadow-sm hover:border-blue-300 hover:bg-blue-50/60 hover:text-blue-700 active:scale-[0.97];
 }
 
 @utility btn-warning {
@@ -73,7 +73,7 @@
 }
 
 @utility btn-danger {
-  @apply btn bg-red-600 text-white hover:bg-red-700 hover:shadow-lg active:scale-[0.97];
+  @apply btn bg-gradient-to-r from-rose-600 to-red-500 text-white shadow-md shadow-rose-500/25 hover:from-rose-700 hover:to-red-600 hover:shadow-lg active:scale-[0.97];
 }
 
 @utility btn-ghost {
@@ -96,25 +96,25 @@
  * classes using @apply are not registered as candidates in the build scanner.
  */
 @utility card {
-  @apply relative rounded-xl border border-ink-200 bg-white shadow-sm transition-all duration-200;
+  @apply relative rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/60 transition-all duration-200;
   &:hover {
-    @apply shadow-md;
+    @apply shadow-md shadow-slate-200/70;
   }
 }
 
 @utility card-interactive {
   @apply card cursor-pointer;
   &:hover {
-    @apply border-brand-300 shadow-lg ring-1 ring-brand-200;
+    @apply -translate-y-0.5 border-blue-300 shadow-lg shadow-blue-100 ring-1 ring-blue-200;
   }
 }
 
 @utility card-elevated {
-  @apply rounded-xl border border-ink-200 bg-white shadow-lg;
+  @apply rounded-2xl border border-slate-200/80 bg-white shadow-lg shadow-slate-200/70;
 }
 
 @utility input {
-  @apply w-full rounded-lg border border-ink-300 bg-white px-3 py-2.5 text-sm text-ink-900 placeholder:text-ink-400 transition-all duration-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none;
+  @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-ink-900 shadow-sm placeholder:text-ink-400 transition-all duration-200 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 focus:outline-none;
 }
 
 @utility label {
@@ -130,7 +130,7 @@
 }
 
 @utility badge {
-  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold;
 }
 
 /**

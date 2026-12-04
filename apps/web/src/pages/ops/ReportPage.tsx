@@ -1,9 +1,10 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Printer } from "lucide-react";
+import { AlertTriangle, Award, CalendarClock, FileBarChart, ListChecks, Printer, UserRound } from "lucide-react";
 import type { BgvReport } from "@checkiq/contracts";
 import { request } from "../../lib/api";
 import { ErrorState, LoadingBlock, StatusBadge } from "../../components/States";
+import { HeroPill, PageHero, SectionHeading } from "../../components/StaffUI";
 
 /**
  * The internal BGV report.
@@ -37,31 +38,29 @@ export function ReportPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-ink-500">
-            <Link to={`/ops/cases/${caseId}`} className="font-semibold text-brand-700 underline">
-              Back to the case
-            </Link>
-          </p>
-          <h1 className="mt-1 text-2xl font-bold text-ink-900">Background verification report</h1>
-          <p className="mt-1 text-sm text-ink-600">
-            <span className="font-mono">{report.reportNumber}</span> · case{" "}
-            <span className="font-mono">{report.caseNumber}</span> · generated{" "}
-            {new Date(report.generatedAt).toLocaleString(undefined, {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
-          </p>
-        </div>
-        <button type="button" className="btn-secondary" onClick={() => window.print()}>
-          <Printer className="h-4 w-4" aria-hidden="true" />
-          Print
-        </button>
-      </header>
+      <PageHero
+        icon={FileBarChart}
+        accent="blue"
+        back={{ to: `/ops/cases/${caseId}`, label: "Back to the case" }}
+        eyebrow="Report"
+        title="Background verification report"
+        description={`Generated ${new Date(report.generatedAt).toLocaleString(undefined, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })}`}
+        actions={
+          <button type="button" className="btn-secondary" onClick={() => window.print()}>
+            <Printer className="h-4 w-4" aria-hidden="true" />
+            Print
+          </button>
+        }
+      >
+        <HeroPill label="Report" value={report.reportNumber} mono />
+        <HeroPill label="Case" value={report.caseNumber} mono />
+      </PageHero>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Candidate</h2>
+        <SectionHeading icon={UserRound} accent="sky" title="Candidate" />
         <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Candidate ID" value={report.candidateId} mono />
           <Field label="Name" value={report.candidateName} />
@@ -73,7 +72,7 @@ export function ReportPage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Timeline</h2>
+        <SectionHeading icon={CalendarClock} accent="violet" title="Timeline" />
         <dl className="mt-4 grid gap-4 sm:grid-cols-3">
           <Field label="Initiated" value={formatDate(report.initiatedAt)} />
           <Field label="Submitted" value={formatDate(report.submittedAt)} />
@@ -82,7 +81,7 @@ export function ReportPage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Verification results</h2>
+        <SectionHeading icon={ListChecks} accent="blue" title="Verification results" />
         {report.verificationResults.length === 0 ? (
           <p className="mt-3 text-sm text-ink-500">No verification results have been recorded.</p>
         ) : (
@@ -128,7 +127,7 @@ export function ReportPage() {
 
       {report.discrepancies.length > 0 ? (
         <section className="card border-amber-300 bg-amber-50 p-5 sm:p-6">
-          <h2 className="text-base font-semibold text-amber-900">Discrepancies</h2>
+          <SectionHeading icon={AlertTriangle} accent="amber" title="Discrepancies" />
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-amber-900">
             {report.discrepancies.map((discrepancy) => (
               <li key={discrepancy}>{discrepancy}</li>
@@ -138,7 +137,7 @@ export function ReportPage() {
       ) : null}
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Outcome</h2>
+        <SectionHeading icon={Award} accent="emerald" title="Outcome" />
         <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field
             label="Final score"

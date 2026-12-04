@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../../lib/api";
+import { Boxes, FileStack, Package } from "lucide-react";
 import { EmptyState, ErrorState, LoadingBlock, StatusBadge } from "../../components/States";
+import { PageHero, SectionHeading } from "../../components/StaffUI";
 
 interface PackageRow {
   id: string;
@@ -47,16 +49,16 @@ export function AdminPackagesPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-ink-900">Packages and document catalogue</h1>
-        <p className="mt-1 text-sm text-ink-600">
-          A package defines which documents a candidate must provide and which verification
-          checks are run.
-        </p>
-      </header>
+      <PageHero
+        icon={Package}
+        accent="violet"
+        eyebrow="Administration"
+        title="Packages and document catalogue"
+        description="A package defines which documents a candidate must provide and which verification checks are run."
+      />
 
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-ink-900">Background verification packages</h2>
+        <SectionHeading icon={Boxes} accent="blue" title="Background verification packages" />
         {packages.data.length === 0 ? (
           <EmptyState title="No packages are configured" />
         ) : (
@@ -91,7 +93,7 @@ export function AdminPackagesPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-ink-900">Document catalogue</h2>
+        <SectionHeading icon={FileStack} accent="emerald" title="Document catalogue" />
         {categories.isLoading ? (
           <LoadingBlock label="Loading the catalogue" />
         ) : (

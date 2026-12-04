@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ClipboardCheck, Download, Gavel, XCircle } from "lucide-react";
+import { CheckCircle2, ClipboardCheck, Download, Gauge, Gavel, ShieldCheck, XCircle } from "lucide-react";
 import { ApiError, request } from "../../lib/api";
 import { ErrorState, InlineError, LoadingBlock, StatusBadge } from "../../components/States";
+import { HeroPill, IconChip, PageHero, SectionHeading } from "../../components/StaffUI";
 
 interface CheckRow {
   id: string;
@@ -116,31 +117,58 @@ export function VerificationPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <p className="text-sm text-ink-500">
-          <Link to="/ops" className="font-semibold text-brand-700 underline">
-            All cases
-          </Link>
-        </p>
-        <h1 className="mt-1 text-2xl font-bold text-ink-900">Verification</h1>
-        <p className="mt-1 text-sm text-ink-600">
-          Record each check independently. A case is never verified because one check passed.
-        </p>
-      </header>
+      <PageHero
+        icon={ShieldCheck}
+        accent="violet"
+        back={{ to: `/ops/cases/${caseId}`, label: "Back to the case" }}
+        eyebrow="Verification"
+        title="Record check results"
+        description="Record each check independently. A case is never verified because one check passed."
+      >
+        <HeroPill label="Checks" value={(checks.data ?? []).length} />
+        <HeroPill
+          label="Verified"
+          value={(checks.data ?? []).filter((check) => check.status === "VERIFIED").length}
+        />
+        <HeroPill
+          label="Not applicable"
+          value={(checks.data ?? []).filter((check) => check.status === "NOT_APPLICABLE").length}
+        />
+      </PageHero>
 
       {(checks.data ?? []).length === 0 ? (
         <p className="card p-6 text-sm text-ink-600">No checks are configured for this case.</p>
       ) : (
         <ul className="space-y-4">
           {(checks.data ?? []).map((check) => (
-            <li key={check.id} className="card p-5 sm:p-6">
+            <li
+              key={check.id}
+              className={`card border-l-4 p-5 sm:p-6 ${
+                check.status === "VERIFIED"
+                  ? "border-l-emerald-400"
+                  : check.status === "DISCREPANCY_FOUND" || check.status === "REJECTED"
+                    ? "border-l-rose-400"
+                    : check.status === "NOT_APPLICABLE"
+                      ? "border-l-slate-300"
+                      : "border-l-violet-400"
+              }`}
+            >
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <h2 className="text-sm font-semibold text-ink-900">
-                  {check.label}
-                  {check.isMandatory ? (
-                    <span className="ml-2 text-xs font-normal text-ink-500">Required</span>
-                  ) : null}
-                </h2>
+                <div className="flex items-center gap-3">
+                  <IconChip
+                    icon={check.status === "VERIFIED" ? CheckCircle2 : check.status === "DISCREPANCY_FOUND" || check.status === "REJECTED" ? XCircle : ClipboardCheck}
+                    accent={check.status === "VERIFIED" ? "emerald" : check.status === "DISCREPANCY_FOUND" || check.status === "REJECTED" ? "rose" : check.status === "NOT_APPLICABLE" ? "slate" : "violet"}
+                    size="sm"
+                  />
+                  <h2 className="text-sm font-bold text-slate-900">
+                    {check.label}
+                    {check.isMandatory ? (
+                      <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 ring-1 ring-inset ring-blue-100">
+                        Required
+                      </span>
+                    ) : null}
+                  </h2>
+                </div>
                 <StatusBadge
                   tone={
                     check.status === "VERIFIED"
@@ -173,7 +201,7 @@ export function VerificationPage() {
 
       <section className="card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-ink-900">Score</h2>
+          <SectionHeading icon={Gauge} accent="emerald" title="Score" />
           <button
             type="button"
             className="btn-primary"
@@ -228,7 +256,7 @@ export function VerificationPage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Review and approval</h2>
+        <SectionHeading icon={Gavel} accent="amber" title="Review and approval" />
         <p className="mt-1 text-sm text-ink-500">
           Maker-checker rules apply: the person who recorded the deciding result cannot also
           approve the case.
@@ -351,7 +379,7 @@ function CheckResultForm({
           className="input min-h-20"
           value={remarks}
           onChange={(event) => setRemarks(event.target.value)}
-          placeholder="Required for a discrepancy, rejection or unable-to-verify outcome"
+          placeholder="Required for a discrepancy, rejection, unable-to-verify or not-applicable outcome"
         />
       </div>
       {error ? (

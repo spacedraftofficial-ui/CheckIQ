@@ -1,9 +1,34 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Eye, History, ShieldCheck, X, CheckCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  Award,
+  BadgeCheck,
+  Briefcase,
+  Building2,
+  CalendarCheck,
+  CheckCircle,
+  ClipboardList,
+  Download,
+  Eye,
+  FileStack,
+  FileText,
+  Gauge,
+  History,
+  Layers,
+  MessageCircleQuestion,
+  MessagesSquare,
+  RefreshCw,
+  ShieldCheck,
+  UserCheck,
+  UserRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { ApiError, apiBlob, request } from "../../lib/api";
 import { EmptyState, ErrorState, LoadingBlock, StatusBadge } from "../../components/States";
+import { GradientBar, HeroPill, IconChip, PageHero, SectionHeading, accentFor, type Accent } from "../../components/StaffUI";
 
 interface CaseDetail {
   id: string;
@@ -203,116 +228,101 @@ export function CaseDetailPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-ink-500">
-            <Link to="/ops" className="font-semibold text-brand-700 underline">
-              All cases
+      <PageHero
+        icon={UserRound}
+        accent={accentFor(data.candidateId)}
+        back={{ to: "/ops", label: "All cases" }}
+        eyebrow={data.packageName}
+        title={data.candidateName}
+        description={
+          <a href={`mailto:${data.candidateEmail}`} className="break-all font-medium text-blue-700 hover:underline">
+            {data.candidateEmail}
+          </a>
+        }
+        actions={
+          <>
+            <Link className="btn-secondary" to={`/ops/cases/${data.id}/report`}>
+              <Download className="h-4 w-4" aria-hidden={true} />
+              View report
             </Link>
-          </p>
-          <h1 className="mt-1 text-2xl font-bold text-ink-900">{data.candidateName}</h1>
-          <p className="mt-1 text-sm">
-            <a href={`mailto:${data.candidateEmail}`} className="break-all text-brand-700 hover:underline">
-              {data.candidateEmail}
-            </a>
-          </p>
-          <p className="mt-1 text-sm text-ink-600">
-            <span className="font-mono">{data.caseNumber}</span> ·{" "}
-            <span className="font-mono">{data.candidateId}</span> · {data.packageName}
-          </p>
-          <p className="mt-2">
-            <ExperienceBadge level={data.experienceLevel} />
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <StatusBadge tone={data.status === "BGV_APPROVED" ? "success" : "info"}>
-            {data.status.replace(/_/g, " ").toLowerCase()}
-          </StatusBadge>
-          <Link className="btn-secondary" to={`/ops/cases/${data.id}/report`}>
-            <Download className="h-4 w-4" aria-hidden={true} />
-            View report
-          </Link>
-          <Link to={`/ops/cases/${data.id}/verification`} className="btn-primary">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            Verification
-          </Link>
-        </div>
-      </header>
+            <Link to={`/ops/cases/${data.id}/verification`} className="btn-primary">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              Verification
+            </Link>
+          </>
+        }
+      >
+        <StatusBadge tone={data.status === "BGV_APPROVED" ? "success" : "info"}>
+          {data.status.replace(/_/g, " ").toLowerCase()}
+        </StatusBadge>
+        <HeroPill label="Case" value={data.caseNumber} mono />
+        <HeroPill label="Candidate ID" value={data.candidateId} mono />
+        <ExperienceBadge level={data.experienceLevel} />
+      </PageHero>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Detail label="Position" value={data.position ?? "—"} />
-        <Detail label="Company" value={data.company ?? "—"} />
-        <Detail label="Department" value={data.department ?? "—"} />
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Detail icon={Briefcase} accent="blue" label="Position" value={data.position ?? "—"} />
+        <Detail icon={Building2} accent="violet" label="Company" value={data.company ?? "—"} />
+        <Detail icon={Layers} accent="sky" label="Department" value={data.department ?? "—"} />
         <Detail
+          icon={Gauge}
+          accent="emerald"
           label="Score"
           value={data.score === null ? "Not scored" : `${data.score.toFixed(2)}%`}
         />
-        <Detail label="Verifier" value={data.assignedVerifierName ?? "Unassigned"} />
-        <Detail label="Reviewer" value={data.assignedReviewerName ?? "Unassigned"} />
+        <Detail icon={UserCheck} accent="teal" label="Verifier" value={data.assignedVerifierName ?? "Unassigned"} />
+        <Detail icon={BadgeCheck} accent="rose" label="Reviewer" value={data.assignedReviewerName ?? "Unassigned"} />
         <Detail
+          icon={CalendarCheck}
+          accent="amber"
           label="Submitted"
           value={data.submittedAt ? new Date(data.submittedAt).toLocaleDateString() : "Not submitted"}
         />
-        <Detail label="Eligibility" value={data.eligibilityResult ?? "Pending"} />
+        <Detail icon={Award} accent="violet" label="Eligibility" value={data.eligibilityResult ?? "Pending"} />
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2">
-        <div className="card p-5 sm:p-6">
-          <h2 className="text-base font-semibold text-ink-900">Profile completion</h2>
-          <div className="mt-3 flex items-center gap-3">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink-200">
-              <div
-                className="h-full rounded-full bg-brand-600 transition-all"
-                style={{ width: `${data.profileCompletion.percentage}%` }}
-              />
-            </div>
-            <span className="text-sm font-medium text-ink-900">
-              {data.profileCompletion.completed}/{data.profileCompletion.total} ({data.profileCompletion.percentage}%)
-            </span>
-          </div>
-        </div>
-        <div className="card p-5 sm:p-6">
-          <h2 className="text-base font-semibold text-ink-900">Document completion</h2>
-          <div className="mt-3 flex items-center gap-3">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink-200">
-              <div
-                className="h-full rounded-full bg-emerald-600 transition-all"
-                style={{ width: `${Math.round(data.documentCompletion.percentage)}%` }}
-              />
-            </div>
-              <span className="text-sm font-medium text-ink-900">
-                {data.documentCompletion.completed}/{data.documentCompletion.total} ({Math.round(data.documentCompletion.percentage)}%)
-              </span>
-          </div>
-        </div>
+        <CompletionCard
+          icon={ClipboardList}
+          accent="blue"
+          title="Profile completion"
+          completed={data.profileCompletion.completed}
+          total={data.profileCompletion.total}
+          percentage={data.profileCompletion.percentage}
+        />
+        <CompletionCard
+          icon={FileStack}
+          accent="emerald"
+          title="Document completion"
+          completed={data.documentCompletion.completed}
+          total={data.documentCompletion.total}
+          percentage={data.documentCompletion.percentage}
+        />
       </section>
 
       {data.submissionReady ? null : (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <div className="flex items-start gap-2">
-            <div className="mt-0.5">
-              <CheckCircle className="h-4 w-4 text-amber-600" aria-hidden={true} />
-            </div>
-            <div>
-              <p className="font-semibold">Submission blocked</p>
-              <p>
-                The candidate has not completed all required profile fields
-                ({data.profileCompletion.total - data.profileCompletion.completed} missing)
-                and/or documents ({data.documentCompletion.total - data.documentCompletion.completed} missing).
-              </p>
-            </div>
+        <div className="flex items-start gap-4 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-5 text-sm text-amber-900">
+          <IconChip icon={AlertTriangle} accent="amber" />
+          <div>
+            <p className="font-bold">Submission blocked</p>
+            <p className="mt-0.5">
+              The candidate has not completed all required profile fields
+              ({data.profileCompletion.total - data.profileCompletion.completed} missing)
+              and/or documents ({data.documentCompletion.total - data.documentCompletion.completed} missing).
+            </p>
           </div>
         </div>
       )}
 
       {data.openClarificationCount > 0 ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
-          <p className="font-semibold">{data.openClarificationCount} open clarification(s) pending candidate response</p>
+        <div className="flex items-center gap-4 rounded-2xl border border-rose-200 bg-gradient-to-r from-rose-50 to-pink-50 p-5 text-sm text-rose-900">
+          <IconChip icon={MessageCircleQuestion} accent="rose" />
+          <p className="font-bold">{data.openClarificationCount} open clarification(s) pending candidate response</p>
         </div>
       ) : null}
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Verification checks</h2>
+        <SectionHeading icon={ShieldCheck} accent="violet" title="Verification checks" />
         {checks.isLoading ? (
           <div className="mt-4">
             <LoadingBlock label="Loading checks" />
@@ -364,17 +374,22 @@ export function CaseDetailPage() {
       </section>
 
         <section className="card p-5 sm:p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-ink-900">Documents</h2>
-            <button
-              type="button"
-              className="btn-secondary text-xs"
-              onClick={() => documents.refetch()}
-              disabled={documents.isFetching}
-            >
-              Refresh
-            </button>
-          </div>
+          <SectionHeading
+            icon={FileText}
+            accent="blue"
+            title="Documents"
+            actions={
+              <button
+                type="button"
+                className="btn-secondary text-xs"
+                onClick={() => documents.refetch()}
+                disabled={documents.isFetching}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${documents.isFetching ? "animate-spin" : ""}`} aria-hidden="true" />
+                Refresh
+              </button>
+            }
+          />
           {docError ? (
             <p className="mt-4 text-sm text-red-600">{docError}</p>
           ) : null}
@@ -478,12 +493,12 @@ export function CaseDetailPage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Profile details</h2>
+        <SectionHeading icon={UserRound} accent="sky" title="Profile details" />
         {data.profileValues.length === 0 ? (
           <p className="mt-2 text-sm text-ink-500">No profile fields recorded.</p>
         ) : (
           <table className="w-full text-left text-sm mt-3 divide-y divide-ink-200">
-            <thead className="border-b border-ink-200 bg-ink-50 text-xs uppercase tracking-wide text-ink-500">
+            <thead className="border-b border-slate-200 bg-gradient-to-r from-blue-50/80 to-violet-50/80 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th scope="col" className="px-3 py-2">Field</th>
                 <th scope="col" className="px-3 py-2">Value</th>
@@ -510,7 +525,7 @@ export function CaseDetailPage() {
           aria-modal="true"
           aria-label="Document version history"
         >
-          <div className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl">
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-200">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-ink-900">Document version history</h2>
               <button
@@ -575,13 +590,15 @@ export function CaseDetailPage() {
 
       {clarifications.data && clarifications.data.length > 0 ? (
         <section className="card p-5 sm:p-6">
-          <h2 className="text-base font-semibold text-ink-900">Clarification thread</h2>
-          <p className="mt-1 text-sm text-ink-600">
-            History of clarification requests and candidate responses for this case.
-          </p>
+          <SectionHeading
+            icon={MessagesSquare}
+            accent="amber"
+            title="Clarification thread"
+            description="History of clarification requests and candidate responses for this case."
+          />
           <div className="mt-4 space-y-4">
             {clarifications.data.map((clarification) => (
-              <div key={clarification.id} className="border-l-2 border-ink-200 pl-4">
+              <div key={clarification.id} className="rounded-xl border-l-4 border-amber-300 bg-amber-50/40 p-4">
                 <div className="mb-2 flex items-start justify-between gap-2">
                   <div>
                     <p className="text-sm font-semibold text-ink-900">
@@ -609,7 +626,7 @@ export function CaseDetailPage() {
                 </div>
 
                 {clarification.responseText ? (
-                  <div className="rounded-lg bg-ink-50 p-3">
+                  <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
                     <p className="text-sm font-semibold text-ink-900">Candidate responded:</p>
                     <p className="mt-1 text-sm text-ink-800">{clarification.responseText}</p>
                     {clarification.respondedAt ? (
@@ -635,11 +652,12 @@ export function CaseDetailPage() {
       ) : null}
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Request clarification</h2>
-        <p className="mt-1 text-sm text-ink-500">
-          Ask the candidate for a specific item. The request is recorded against the case and
-          the candidate is notified.
-        </p>
+        <SectionHeading
+          icon={MessageCircleQuestion}
+          accent="rose"
+          title="Request clarification"
+          description="Ask the candidate for a specific item. The request is recorded against the case and the candidate is notified."
+        />
         <ClarificationForm
           onSubmit={(input) => clarify.mutate(input)}
           pending={clarify.isPending}
@@ -654,15 +672,16 @@ export function CaseDetailPage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Case history</h2>
+        <SectionHeading icon={History} accent="slate" title="Case history" />
         {history.isLoading ? (
           <div className="mt-4">
             <LoadingBlock label="Loading history" />
           </div>
         ) : (
-          <ol className="mt-4 space-y-3 border-l border-ink-200 pl-4">
+          <ol className="mt-4 space-y-4 border-l-2 border-blue-100 pl-5">
             {(history.data ?? []).map((entry) => (
-              <li key={entry.id}>
+              <li key={entry.id} className="relative">
+                <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full bg-gradient-to-br from-blue-500 to-violet-500 ring-4 ring-white" aria-hidden="true" />
                 <p className="text-sm font-medium text-ink-900">
                   {entry.fromStatus ? `${entry.fromStatus} → ` : ""}
                   {entry.toStatus.replace(/_/g, " ").toLowerCase()}
@@ -682,11 +701,47 @@ export function CaseDetailPage() {
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function Detail({ icon, accent, label, value }: { icon: LucideIcon; accent: Accent; label: string; value: string }) {
   return (
-    <div className="card p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-500">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-ink-900">{value}</p>
+    <div className="card flex items-center gap-3 p-4">
+      <IconChip icon={icon} accent={accent} size="sm" />
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-slate-500">{label}</p>
+        <p className="mt-0.5 break-words text-sm font-bold text-slate-900">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+function CompletionCard({
+  icon,
+  accent,
+  title,
+  completed,
+  total,
+  percentage,
+}: {
+  icon: LucideIcon;
+  accent: Accent;
+  title: string;
+  completed: number;
+  total: number;
+  percentage: number;
+}) {
+  const rounded = Math.round(percentage);
+  return (
+    <div className="card p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <SectionHeading icon={icon} accent={accent} title={title} />
+        <span className="text-2xl font-extrabold tabular-nums text-slate-900">{rounded}%</span>
+      </div>
+      <GradientBar percent={rounded} accent={rounded >= 100 ? "emerald" : accent} className="mt-4 h-2.5" />
+      <p className="mt-2 text-xs font-medium text-slate-500">
+        {completed} of {total} done
+        {rounded >= 100 ? (
+          <CheckCircle className="ml-1 inline h-3.5 w-3.5 text-emerald-600" aria-label="complete" />
+        ) : null}
+      </p>
     </div>
   );
 }

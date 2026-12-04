@@ -85,11 +85,11 @@ export function StatusBadge({
   children: ReactNode;
 }) {
   const tones: Record<string, string> = {
-    neutral: "bg-ink-100 text-ink-700",
-    info: "bg-brand-100 text-brand-800",
-    success: "bg-emerald-100 text-emerald-800",
-    warning: "bg-amber-100 text-amber-900",
-    danger: "bg-red-100 text-red-800",
+    neutral: "bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200",
+    info: "bg-blue-50 text-blue-800 ring-1 ring-inset ring-blue-200",
+    success: "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200",
+    warning: "bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-200",
+    danger: "bg-rose-50 text-rose-800 ring-1 ring-inset ring-rose-200",
   };
   return <span className={clsx("badge", tones[tone])}>{children}</span>;
 }

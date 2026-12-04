@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCheck } from "lucide-react";
 import { request, requestPage } from "../lib/api";
 import { EmptyState, ErrorState, LoadingBlock, StatusBadge } from "../components/States";
+import { PageHero } from "../components/StaffUI";
 
 interface NotificationRow {
   id: string;
@@ -46,14 +47,13 @@ export function NotificationsPage() {
 
   return (
     <div className="space-y-6">
-       <header className="flex flex-wrap items-center justify-between gap-3">
-         <div>
-           <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">Notifications</h1>
-           <p className="mt-1.5 text-sm text-ink-600">
-             Updates about your background verification.
-           </p>
-         </div>
-         {rows.some((row) => !row.readAt) ? (
+       <PageHero
+         icon={Bell}
+         accent="amber"
+         title="Notifications"
+         description="Updates about your background verification."
+         actions={
+         rows.some((row) => !row.readAt) ? (
            <button
              type="button"
              className="btn-secondary btn-sm"
@@ -62,8 +62,9 @@ export function NotificationsPage() {
              <CheckCheck className="h-4 w-4" aria-hidden="true" />
              Mark all read
            </button>
-         ) : null}
-       </header>
+         ) : null
+         }
+       />
 
        {rows.length === 0 ? (
          <EmptyState title="No notifications yet" />

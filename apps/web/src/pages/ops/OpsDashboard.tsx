@@ -1,10 +1,25 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, AlertTriangle } from "lucide-react";
+import {
+  AlertTriangle,
+  Archive,
+  BadgeCheck,
+  ClipboardCheck,
+  FolderKanban,
+  Inbox,
+  MessageCircleQuestion,
+  Scale,
+  Search,
+  SearchCheck,
+  TrendingDown,
+  type LucideIcon,
+} from "lucide-react";
 import { request, requestPage, toQueryString } from "../../lib/api";
 import { toggleCaseDisable, fetchCaseHistory } from "../../lib/api";
 import { EmptyState, ErrorState, InlineError, LoadingBlock, StatusBadge } from "../../components/States";
+import { GradientBar, HeroPill, Initial, PageHero, Segmented, StatTile, accentFor, type Accent } from "../../components/StaffUI";
+import { useAuth } from "../../lib/auth-context";
 
 interface CaseListItem {
   id: string;
@@ -22,6 +37,7 @@ interface CaseListItem {
   score: number | null;
   scoreOutcome: string | null;
   documentCompletion: number;
+  experienceLevel?: "FRESHER" | "EXPERIENCED" | null;
   submittedAt: string | null;
   updatedAt: string;
 }
@@ -50,19 +66,25 @@ const statusTone: Record<string, "neutral" | "info" | "success" | "warning" | "d
   CLOSED: "neutral",
 };
 
-const queueGroups: { key: string; label: string }[] = [
-  { key: "SUBMITTED", label: "Newly submitted" },
-  { key: "VERIFICATION_IN_PROGRESS", label: "Verification in progress" },
-  { key: "CLARIFICATION_REQUIRED", label: "Clarification required" },
-  { key: "VERIFICATION_COMPLETED", label: "Verification completed" },
-  { key: "BGV_REVIEW_REQUIRED", label: "Review required" },
-  { key: "BELOW_BGV_ELIGIBILITY_THRESHOLD", label: "Below threshold" },
-  { key: "BGV_APPROVED", label: "Approved" },
-  { key: "CLOSED", label: "Closed" },
+const queueGroups: { key: string; label: string; icon: LucideIcon; accent: Accent }[] = [
+  { key: "SUBMITTED", label: "Newly submitted", icon: Inbox, accent: "blue" },
+  { key: "VERIFICATION_IN_PROGRESS", label: "Verification in progress", icon: SearchCheck, accent: "violet" },
+  { key: "CLARIFICATION_REQUIRED", label: "Clarification required", icon: MessageCircleQuestion, accent: "amber" },
+  { key: "VERIFICATION_COMPLETED", label: "Verification completed", icon: ClipboardCheck, accent: "sky" },
+  { key: "BGV_REVIEW_REQUIRED", label: "Review required", icon: Scale, accent: "rose" },
+  { key: "BELOW_BGV_ELIGIBILITY_THRESHOLD", label: "Below threshold", icon: TrendingDown, accent: "rose" },
+  { key: "BGV_APPROVED", label: "Approved", icon: BadgeCheck, accent: "emerald" },
+  { key: "CLOSED", label: "Closed", icon: Archive, accent: "slate" },
 ];
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
 
 export function OpsDashboard() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string>("");
   const [page, setPage] = useState(1);
@@ -105,29 +127,30 @@ export function OpsDashboard() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-ink-900">Background verification cases</h1>
-        <p className="mt-1 text-sm text-ink-600">
-          Only cases you are permitted to see are listed.
-        </p>
-      </header>
-
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setView("active")}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${view === "active" ? "bg-brand-600 text-white" : "bg-ink-50 text-ink-700 hover:bg-ink-100"}`}
-        >
-          Active cases
-        </button>
-        <button
-          type="button"
-          onClick={() => setView("history")}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${view === "history" ? "bg-brand-600 text-white" : "bg-ink-50 text-ink-700 hover:bg-ink-100"}`}
-        >
-          Case history (disabled)
-        </button>
-      </div>
+      <PageHero
+        icon={FolderKanban}
+        eyebrow={`${greeting()}${user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}`}
+        title="Background verification cases"
+        description="Only cases you are permitted to see are listed. Click a tile to filter the list."
+        actions={
+          <Segmented
+            label="Which cases"
+            value={view}
+            onChange={(next) => {
+              setView(next);
+              setPage(1);
+            }}
+            options={[
+              { value: "active", label: "Active cases" },
+              { value: "history", label: "Case history" },
+            ]}
+          />
+        }
+      >
+        <HeroPill label="Total" value={counts.data?.total ?? "—"} />
+        <HeroPill label="Awaiting clarification" value={counts.data?.awaitingClarification ?? 0} />
+        <HeroPill label="Below threshold" value={counts.data?.belowThreshold ?? 0} />
+      </PageHero>
 
       {view === "active" && (
         <section aria-label="Queue counts" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -137,24 +160,18 @@ export function OpsDashboard() {
           </div>
         ) : (
           queueGroups.map((group) => (
-              <button
-                key={group.key}
-                type="button"
-                onClick={() => {
-                  setStatus(group.key);
-                  setPage(1);
-                }}
-                className={`card-interactive p-4 text-left transition-colors hover:border-brand-300 ${
-                  status === group.key ? "border-brand-400 ring-1 ring-brand-200" : ""
-                }`}
-              >
-              <p className="text-xs font-medium uppercase tracking-wide text-ink-500">
-                {group.label}
-              </p>
-              <p className="mt-1 text-2xl font-bold text-ink-900">
-                {counts.data?.byStatus[group.key] ?? 0}
-              </p>
-            </button>
+            <StatTile
+              key={group.key}
+              icon={group.icon}
+              accent={group.accent}
+              label={group.label}
+              value={counts.data?.byStatus[group.key] ?? 0}
+              active={status === group.key}
+              onClick={() => {
+                setStatus(status === group.key ? "" : group.key);
+                setPage(1);
+              }}
+            />
           ))
         )}
       </section>
@@ -243,9 +260,9 @@ export function OpsDashboard() {
       ) : (
         <>
           <div className="card overflow-x-auto">
-            <table className="w-full min-w-[54rem] text-left text-sm">
+            <table className="w-full min-w-[68rem] text-left text-sm">
               <caption className="sr-only">Background verification cases</caption>
-              <thead className="border-b border-ink-200 bg-ink-50 text-xs uppercase tracking-wide text-ink-500">
+              <thead className="border-b border-slate-200 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/80 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" className="px-4 py-3">Case</th>
                   <th scope="col" className="px-4 py-3">Candidate</th>
@@ -258,26 +275,38 @@ export function OpsDashboard() {
                   <th scope="col" className="px-4 py-3">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-ink-200">
+              <tbody className="divide-y divide-slate-100">
                 {(cases.data?.data ?? []).map((item: CaseListItem) => (
-                  <tr key={item.id} className="hover:bg-ink-50">
+                  <tr key={item.id} className="transition-colors hover:bg-blue-50/40">
                     <td className="px-4 py-3">
                       <Link
                         to={`/ops/cases/${item.id}`}
-                        className="font-mono text-xs font-semibold text-brand-700 underline"
+                        className="inline-flex whitespace-nowrap rounded-lg bg-blue-50 px-2 py-1 font-mono text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-100 transition hover:bg-blue-100"
                       >
                         {item.caseNumber}
                       </Link>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-ink-900">{item.candidateName}</p>
-                      <a
-                        href={`mailto:${item.candidateEmail}`}
-                        className="block break-all text-xs text-brand-700 hover:underline"
-                      >
-                        {item.candidateEmail}
-                      </a>
-                      <p className="font-mono text-xs text-ink-500">{item.candidateId}</p>
+                      <div className="flex min-w-[15rem] items-start gap-3">
+                        <Initial name={item.candidateName} accent={accentFor(item.candidateId)} />
+                        <div className="min-w-0">
+                          <p className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
+                            {item.candidateName}
+                            {item.experienceLevel === "FRESHER" ? (
+                              <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-200">
+                                Fresher
+                              </span>
+                            ) : null}
+                          </p>
+                          <a
+                            href={`mailto:${item.candidateEmail}`}
+                            className="block break-all text-xs text-blue-700 hover:underline"
+                          >
+                            {item.candidateEmail}
+                          </a>
+                          <p className="font-mono text-xs text-slate-500">{item.candidateId}</p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-ink-700">
                       {item.position ?? "—"}
@@ -293,18 +322,21 @@ export function OpsDashboard() {
                     <td className="px-4 py-3 text-ink-700">
                       {item.assignedVerifierName ?? "Unassigned"}
                     </td>
-                    <td className="px-4 py-3 text-ink-700">
-                      {item.score === null ? "—" : `${item.score.toFixed(2)}%`}
+                    <td className="px-4 py-3 text-slate-700">
+                      {item.score === null ? (
+                        <span className="text-slate-400">—</span>
+                      ) : (
+                        <span className="font-semibold tabular-nums">{item.score.toFixed(2)}%</span>
+                      )}
                     </td>
-                    <td className="px-4 py-3 text-ink-700">
+                    <td className="px-4 py-3 text-slate-700">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium">{Math.round(item.documentCompletion)}%</span>
-                        <div className="w-12 h-2 bg-ink-200 rounded-full overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-brand-600 transition-all"
-                            style={{ width: `${Math.round(item.documentCompletion)}%` }}
-                          />
-                        </div>
+                        <span className="w-10 text-sm font-semibold tabular-nums">{Math.round(item.documentCompletion)}%</span>
+                        <GradientBar
+                          percent={item.documentCompletion}
+                          accent={item.documentCompletion >= 100 ? "emerald" : item.documentCompletion >= 50 ? "blue" : "amber"}
+                          className="h-2 w-16"
+                        />
                       </div>
                     </td>
                     <td className="px-4 py-3 text-xs text-ink-500">

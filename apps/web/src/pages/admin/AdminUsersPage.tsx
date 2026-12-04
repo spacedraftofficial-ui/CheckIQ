@@ -1,10 +1,11 @@
 import { useState, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink } from "react-router-dom";
-import { UserPlus, Search, History, X, ArrowLeft, AlertTriangle } from "lucide-react";
+import { UserPlus, Search, History, X, ArrowLeft, AlertTriangle, Trash2, Users, UserCog } from "lucide-react";
 import { ApiError, request, requestPage, toQueryString } from "../../lib/api";
 import { useAuth } from "../../lib/auth-context";
 import { EmptyState, ErrorState, InlineError, LoadingBlock, StatusBadge } from "../../components/States";
+import { HeroPill, Initial, PageHero, accentFor } from "../../components/StaffUI";
 
 interface AdminUser {
   id: string;
@@ -52,11 +53,13 @@ interface AdminUsersPageProps {
 
 function UserTypeTabs() {
   const tabClass = ({ isActive }: { isActive: boolean }) =>
-    `rounded-lg px-4 py-2 text-sm font-semibold transition ${
-      isActive ? "bg-white text-ink-900 shadow-sm" : "text-ink-600 hover:text-ink-900"
+    `rounded-xl px-4 py-2 text-sm font-semibold transition ${
+      isActive
+        ? "bg-gradient-to-r from-blue-600 to-violet-500 text-white shadow-md shadow-blue-500/25"
+        : "text-slate-600 hover:bg-slate-50 hover:text-blue-700"
     }`;
   return (
-    <nav className="inline-flex gap-1 rounded-xl bg-ink-100 p-1" aria-label="User type">
+    <nav className="inline-flex gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-200" aria-label="User type">
       <NavLink to="/admin/users" end className={tabClass}>
         Candidates
       </NavLink>
@@ -154,12 +157,14 @@ export function AdminUsersPage({ showDeleted = false, userType = "candidate" }: 
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="mt-2 text-2xl font-bold text-ink-900">{title}</h1>
-          <p className="mt-1 text-sm text-ink-600">{description}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHero
+        icon={showDeleted ? Trash2 : userType === "staff" ? UserCog : Users}
+        accent={showDeleted ? "slate" : userType === "staff" ? "violet" : "blue"}
+        eyebrow="Administration"
+        title={title}
+        description={description}
+        actions={
+        <>
           {showDeleted ? (
             <Link to="/admin/users" className="btn-secondary whitespace-nowrap">
               <ArrowLeft className="h-4 w-4" aria-hidden={true} />
@@ -183,13 +188,16 @@ export function AdminUsersPage({ showDeleted = false, userType = "candidate" }: 
               )}
             </>
           )}
-        </div>
-      </header>
+        </>
+        }
+      >
+        {usersData ? <HeroPill label={noun.charAt(0).toUpperCase() + noun.slice(1)} value={total} /> : null}
+      </PageHero>
 
       {!showDeleted && <UserTypeTabs />}
 
       <div className="flex flex-col gap-4 sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <form className="relative max-w-md w-full sm:w-auto" onSubmit={(event) => event.preventDefault()}>
+        <form className="relative w-full sm:w-80" onSubmit={(event) => event.preventDefault()}>
           <input
             type="search"
             placeholder="Search by name or email..."
@@ -280,9 +288,9 @@ export function AdminUsersPage({ showDeleted = false, userType = "candidate" }: 
         <EmptyState title={`No ${noun} found`} description={hasActiveFilters ? "Try clearing the filters." : undefined} />
       ) : (
         <div className="card overflow-x-auto">
-          <table className="w-full min-w-[52rem] text-left text-sm">
+          <table className="w-full min-w-[66rem] text-left text-sm">
             <caption className="sr-only">{title}</caption>
-            <thead className="border-b border-ink-200 bg-ink-50 text-xs uppercase tracking-wide text-ink-500">
+            <thead className="border-b border-slate-200 bg-gradient-to-r from-blue-50/80 via-white to-violet-50/80 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th scope="col" className="px-4 py-3">Name</th>
                 <th scope="col" className="px-4 py-3">Email</th>
@@ -295,19 +303,24 @@ export function AdminUsersPage({ showDeleted = false, userType = "candidate" }: 
                 <th scope="col" className="px-4 py-3">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-ink-200">
+            <tbody className="divide-y divide-slate-100">
               {usersData.data.map((user) => (
-                <tr key={user.id}>
+                <tr key={user.id} className="transition-colors hover:bg-blue-50/40">
                   <td className="px-4 py-3">
-                    <Link
-                      to={`/admin/users/${user.id}`}
-                      className="font-medium text-ink-900 underline hover:text-brand-700"
-                    >
-                      {user.fullName}
-                    </Link>
-                    {user.id === currentUser?.id && <span className="ml-2 text-xs text-ink-500">(you)</span>}
+                    <div className="flex items-center gap-3">
+                      <Initial name={user.fullName} accent={accentFor(user.id)} />
+                      <div className="min-w-0">
+                        <Link
+                          to={`/admin/users/${user.id}`}
+                          className="font-semibold text-slate-900 hover:text-blue-700 hover:underline"
+                        >
+                          {user.fullName}
+                        </Link>
+                        {user.id === currentUser?.id && <span className="ml-2 text-xs text-slate-500">(you)</span>}
+                      </div>
+                    </div>
                   </td>
-                  <td className="px-4 py-3 text-ink-700 break-all">{user.email}</td>
+                  <td className="min-w-[15rem] px-4 py-3 text-slate-700 break-all">{user.email}</td>
                   {userType === "staff" || showDeleted ? (
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">

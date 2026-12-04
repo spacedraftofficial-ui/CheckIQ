@@ -1,8 +1,17 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, ChevronDown, Save } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Save, Settings, SlidersHorizontal, Gauge, LogIn, Send, ShieldCheck, LifeBuoy, type LucideIcon } from "lucide-react";
 import { ApiError, request } from "../../lib/api";
 import { ErrorState, LoadingBlock } from "../../components/States";
+import { IconChip, PageHero, SectionHeading, type Accent } from "../../components/StaffUI";
+
+const SECTION_LOOK: Record<string, { icon: LucideIcon; accent: Accent }> = {
+  "Sign-up and sign-in": { icon: LogIn, accent: "blue" },
+  "Candidate submission": { icon: Send, accent: "violet" },
+  Verification: { icon: ShieldCheck, accent: "emerald" },
+  "Help for candidates": { icon: LifeBuoy, accent: "sky" },
+  Advanced: { icon: SlidersHorizontal, accent: "slate" },
+};
 
 interface ConfigRow {
   key: string;
@@ -174,12 +183,13 @@ export function AdminConfigPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-ink-900">Settings</h1>
-        <p className="mt-1 text-sm text-ink-600">
-          Changes take effect within a minute. Every change is recorded in the audit trail with your name.
-        </p>
-      </header>
+      <PageHero
+        icon={Settings}
+        accent="slate"
+        eyebrow="Administration"
+        title="Settings"
+        description="Changes take effect within a minute. Every change is recorded in the audit trail with your name."
+      />
 
       {SECTIONS.map((section) => {
         const settings = section.settings.filter((setting) => byKey.has(setting.key));
@@ -196,9 +206,12 @@ export function AdminConfigPage() {
           return (
             <details key={section.title} className="card group p-5 sm:p-6">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+                <span className="flex items-start gap-3">
+                <IconChip icon={(SECTION_LOOK[section.title] ?? SECTION_LOOK.Advanced!).icon} accent={(SECTION_LOOK[section.title] ?? SECTION_LOOK.Advanced!).accent} size="sm" />
                 <span>
                   <span className="block text-base font-semibold text-ink-900">{section.title}</span>
                   <span className="block text-sm text-ink-500">{section.description}</span>
+                </span>
                 </span>
                 <ChevronDown className="h-5 w-5 shrink-0 text-ink-400 transition group-open:rotate-180" aria-hidden="true" />
               </summary>
@@ -209,19 +222,24 @@ export function AdminConfigPage() {
 
         return (
           <section key={section.title} className="card p-5 sm:p-6">
-            <h2 className="text-base font-semibold text-ink-900">{section.title}</h2>
-            <p className="text-sm text-ink-500">{section.description}</p>
+            <SectionHeading
+              icon={(SECTION_LOOK[section.title] ?? SECTION_LOOK.Advanced!).icon}
+              accent={(SECTION_LOOK[section.title] ?? SECTION_LOOK.Advanced!).accent}
+              title={section.title}
+              description={section.description}
+            />
             <div className="mt-2">{body}</div>
           </section>
         );
       })}
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Scoring rules</h2>
-        <p className="mt-1 text-sm text-ink-500">
-          How a case's score is worked out, and the pass mark it needs. A rule must be approved, then made
-          active, before it is used. The weights are examples until your organisation confirms them.
-        </p>
+        <SectionHeading
+          icon={Gauge}
+          accent="amber"
+          title="Scoring rules"
+          description="How a case's score is worked out, and the pass mark it needs. A rule must be approved, then made active, before it is used. The weights are examples until your organisation confirms them."
+        />
 
         {scoringError ? (
           <p className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">

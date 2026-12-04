@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2, ArrowLeft, Mail, ShieldCheck, ToggleLeft, ToggleRight, KeyRound } from "lucide-react";
+import { Trash2, Mail, ShieldCheck, ToggleLeft, ToggleRight, KeyRound, UserRound, FolderOpen, ScrollText, IdCard, MailWarning } from "lucide-react";
 import { ApiError, request } from "../../lib/api";
 import { useAuth } from "../../lib/auth-context";
 import { ErrorState, InlineError, LoadingBlock, StatusBadge } from "../../components/States";
+import { PageHero, SectionHeading, accentFor } from "../../components/StaffUI";
 
 interface UserDetail {
   id: string;
@@ -147,16 +148,18 @@ export function UserDetailPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link to={backTo} className="flex items-center gap-1 text-sm font-semibold text-brand-700 underline">
-            <ArrowLeft className="h-4 w-4" aria-hidden={true} />
-            Back to {data.deletedAt ? "deleted users" : isStaffAccount ? "staff & admins" : "candidates"}
-          </Link>
-          <h1 className="mt-2 text-2xl font-bold text-ink-900">{data.fullName}</h1>
-          <p className="mt-1 text-sm text-ink-600 break-all">{data.email}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHero
+        icon={UserRound}
+        accent={accentFor(data.id)}
+        back={{
+          to: backTo,
+          label: `Back to ${data.deletedAt ? "deleted users" : isStaffAccount ? "staff & admins" : "candidates"}`,
+        }}
+        eyebrow={isStaffAccount ? "Staff account" : "Candidate account"}
+        title={data.fullName}
+        description={<span className="break-all">{data.email}</span>}
+        actions={
+        <>
           {data.deletedAt ? (
             <StatusBadge tone="neutral">Deleted</StatusBadge>
           ) : (
@@ -235,8 +238,9 @@ export function UserDetailPage() {
                 Delete permanently
               </button>
             )}
-         </div>
-      </header>
+        </>
+        }
+      />
 
       {showPermanentDelete ? (
         <PermanentDeleteDialog
@@ -316,7 +320,7 @@ export function UserDetailPage() {
         <section className="card p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-ink-900">Email not verified</h2>
+              <SectionHeading icon={MailWarning} accent="amber" title="Email not verified" />
               <p className="mt-1 text-sm text-ink-600">
                 This user's email address has not been confirmed. You can manually verify it here.
               </p>
@@ -343,7 +347,7 @@ export function UserDetailPage() {
       )}
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Roles</h2>
+        <SectionHeading icon={ShieldCheck} accent="violet" title="Roles" />
         {data.roles.length === 0 ? (
           <p className="mt-2 text-sm text-ink-500">This user has no roles assigned.</p>
         ) : (
@@ -370,7 +374,7 @@ export function UserDetailPage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Profile details</h2>
+        <SectionHeading icon={IdCard} accent="sky" title="Profile details" />
         {data.profileValues.length === 0 ? (
           <p className="mt-2 text-sm text-ink-500">No profile fields recorded.</p>
         ) : (
@@ -396,7 +400,7 @@ export function UserDetailPage() {
       </section>
 
       <section className="card p-5 sm:p-6">
-        <h2 className="text-base font-semibold text-ink-900">Associated cases</h2>
+        <SectionHeading icon={FolderOpen} accent="blue" title="Associated cases" />
         {data.associatedCases.length === 0 ? (
           <p className="mt-2 text-sm text-ink-500">
             This user has no associated background verification cases.
@@ -446,7 +450,7 @@ export function UserDetailPage() {
 
       <section className="card p-5 sm:p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-ink-900">Audit trail</h2>
+          <SectionHeading icon={ScrollText} accent="slate" title="Audit trail" />
           <span className="text-xs text-ink-500">{data.auditTrail.length} event(s)</span>
         </div>
         {data.auditTrail.length === 0 ? (
