@@ -298,7 +298,7 @@ export function OpsDashboard() {
                   <th scope="col" className="px-3 py-3">Case</th>
                   <th scope="col" className="px-3 py-3">Candidate</th>
                   <th scope="col" className="px-3 py-3">Position</th>
-                  <th scope="col" className="px-3 py-3">Status · verifier</th>
+                  <th scope="col" className="px-3 py-3">Status</th>
                   <th scope="col" className="px-3 py-3 text-right">Score</th>
                   <th scope="col" className="px-3 py-3">Documents</th>
                   <th scope="col" className="px-3 py-3 text-right">
@@ -371,11 +371,9 @@ export function OpsDashboard() {
                         </span>
                         {item.assignedVerifierName ? (
                           <p className="mt-1 truncate text-xs text-slate-600" title={`Verifier: ${item.assignedVerifierName}`}>
-                            {item.assignedVerifierName}
+                            Verifier: {item.assignedVerifierName}
                           </p>
-                        ) : (
-                          <p className="mt-1 text-xs italic text-slate-400">Unassigned</p>
-                        )}
+                        ) : null}
                       </td>
                       <td className="px-3 py-3 text-right">
                         {item.score === null ? (
