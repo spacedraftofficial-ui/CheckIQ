@@ -44,7 +44,7 @@ export interface RequestContext {
 
 export const REFRESH_COOKIE_NAME = "checkiq_refresh";
 
-async function hashPassword(password: string): Promise<string> {
+export async function hashPassword(password: string): Promise<string> {
   return hash(password, ARGON2_OPTIONS);
 }
 

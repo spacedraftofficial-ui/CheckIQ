@@ -5,6 +5,7 @@ import { getLogger } from "./lib/logger.js";
 import { ensureStorageDirectories, storageRoot } from "./lib/storage.js";
 import { applyMigrations, defaultMigrationsFolder } from "./db/apply-migrations.js";
 import { runSeed } from "./db/seed.js";
+import { startIntegrationWorker, stopIntegrationWorker } from "./modules/integrations/delivery.js";
 
 /**
  * Server bootstrap.
@@ -42,8 +43,12 @@ async function main(): Promise<void> {
     );
   });
 
+  // COSMO webhook delivery. Starts only when COSMO_INTEGRATION_ENABLED is on.
+  startIntegrationWorker();
+
   const shutdown = (signal: string) => {
     logger.info({ signal }, "Shutting down");
+    stopIntegrationWorker();
     server.close(() => {
       void closeDatabase().then(() => process.exit(0));
     });

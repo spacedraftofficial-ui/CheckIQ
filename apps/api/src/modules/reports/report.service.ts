@@ -15,7 +15,7 @@ import { recordAudit } from "../../services/audit.service.js";
  */
 export async function buildBgvReport(
   caseId: string,
-  actor: { userId: string; fullName: string; role: string | null },
+  actor: { userId: string | null; fullName: string; role: string | null },
 ): Promise<BgvReport> {
   const { db } = getDatabase();
 

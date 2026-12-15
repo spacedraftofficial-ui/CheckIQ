@@ -7,6 +7,8 @@ import { newId } from "../lib/ids.js";
 import { formatCaseNumber, nextSequence } from "../lib/sequence.js";
 import { assertTransition } from "../modules/cases/case-state.js";
 import { recordAudit } from "./audit.service.js";
+import type { IntegrationCaseSource } from "@checkiq/contracts";
+import { emitCaseEvent, eventTypeForTransition } from "../modules/integrations/events.js";
 
 /**
  * Case creation and state transitions.
@@ -42,6 +44,23 @@ export interface ActorContext {
   requestId?: string | null;
 }
 
+/**
+ * Statuses in which a case counts as open for the "one open case per candidate
+ * per package" rule.
+ */
+export const OPEN_CASE_STATUSES: CaseStatus[] = [
+  "DRAFT",
+  "BGV_INVITED",
+  "REGISTRATION_PENDING",
+  "DOCUMENT_UPLOAD_IN_PROGRESS",
+  "SUBMITTED",
+  "VERIFICATION_IN_PROGRESS",
+  "CLARIFICATION_REQUIRED",
+  "VERIFICATION_COMPLETED",
+  "BGV_SCORE_GENERATED",
+  "BGV_REVIEW_REQUIRED",
+];
+
 /** Returns the package assigned to new cases (the active standard package). */
 export async function resolveDefaultPackageId(executor: Tx | Db): Promise<string> {
   const [pkg] = await executor
@@ -62,6 +81,15 @@ export interface CreateCaseInput {
   company?: string | null;
   department?: string | null;
   position?: string | null;
+  /**
+   * `BGV_INVITED` is used only for candidates invited through the COSMO
+   * integration who have not set a password yet.
+   */
+  initialStatus?: "DOCUMENT_UPLOAD_IN_PROGRESS" | "BGV_INVITED";
+  /** Where the case was started, for the COSMO `case.created` event. */
+  source?: IntegrationCaseSource;
+  /** COSMO's application id, when COSMO started the case. */
+  externalRef?: string | null;
 }
 
 /**
@@ -74,13 +102,14 @@ export async function createCaseForProfile(tx: Tx, input: CreateCaseInput): Prom
   const sequence = await nextSequence("bgv_case");
   const caseNumber = formatCaseNumber(sequence);
   const now = new Date();
+  const initialStatus = input.initialStatus ?? "DOCUMENT_UPLOAD_IN_PROGRESS";
 
   await tx.insert(schema.bgvCases).values({
     id: caseId,
     caseNumber,
     profileId: input.profileId,
     packageId,
-    status: "DOCUMENT_UPLOAD_IN_PROGRESS",
+    status: initialStatus,
     company: input.company ?? null,
     department: input.department ?? null,
     position: input.position ?? null,
@@ -92,7 +121,7 @@ export async function createCaseForProfile(tx: Tx, input: CreateCaseInput): Prom
     id: newId(),
     caseId,
     fromStatus: null,
-    toStatus: "DOCUMENT_UPLOAD_IN_PROGRESS",
+    toStatus: initialStatus,
     actorId: null,
     actorRole: "SYSTEM",
     reason: "Case created",
@@ -100,6 +129,13 @@ export async function createCaseForProfile(tx: Tx, input: CreateCaseInput): Prom
   });
 
   await instantiateCaseArtifacts(tx, caseId, packageId);
+
+  // Every case-creation path (self-signup, HR in CheckIQ, COSMO) passes here,
+  // so COSMO hears about every new case. No-op while the integration is off.
+  await emitCaseEvent(tx, caseId, "case.created", {
+    source: input.source ?? "checkiq",
+    externalRef: input.externalRef ?? null,
+  });
   return caseId;
 }
 
@@ -260,6 +296,8 @@ export async function transitionCase(tx: Tx, input: TransitionInput): Promise<vo
     },
     tx,
   );
+
+  await emitCaseEvent(tx, input.caseId, eventTypeForTransition(input.to));
 }
 
 /** Returns the cases the principal is allowed to see, as an SQL predicate set. */

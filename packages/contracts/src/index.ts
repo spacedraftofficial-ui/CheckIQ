@@ -11,3 +11,4 @@ export * from "./notification.js";
 export * from "./consent.js";
 export * from "./admin.js";
 export * from "./report.js";
+export * from "./integration.js";

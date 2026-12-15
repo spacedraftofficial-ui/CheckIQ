@@ -93,7 +93,7 @@ policy choice that materially changes the score. **Confirmation required.**
 | Status | **OPEN** |
 | Question | What is the authoritative Candidate ID format? Is it globally unique, unique per company, or unique per package? Will an invitation/HRMS-linked process replace open signup? |
 | Working assumption | Format is configurable (`candidate_id.pattern`, default `^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$` — deliberately permissive, **not** year-bearing) with an example rendering `CIQ-2026-000001` produced by a configurable formatter. Uniqueness is enforced on the `candidate_profiles.candidate_id` column (global unique). A duplicate is rejected with `409 CANDIDATE_ID_ALREADY_IN_USE`. |
-| Note | The brief explicitly allows a year-bearing format but forbids hard-coding one. `candidate_id.example_format` holds the display example; the pattern is validated by regex, never by year. |
+| Note | The brief explicitly allows a year-bearing format but forbids hard-coding one. `candidate_id.example_format` holds the display example; the pattern is validated by regex, never by year. Candidates created through the COSMO integration are given the next `CIQ-<year>-<6 digits>` from the `candidate_id` sequence (IDs already typed in at signup are skipped); COSMO never chooses a Candidate ID. |
 | Location | `system_config` (`candidate_id.pattern`, `candidate_id.example_format`, `candidate_id.format`) |
 
 ---
@@ -172,7 +172,7 @@ policy choice that materially changes the score. **Confirmation required.**
 |---|---|
 | Status | **OPEN** |
 | Question | Are verifiers (HR at the previous employer) contacted by CheckIQ? Does any third party get read access? |
-| Working assumption | **No outbound contact is implemented.** The system records verification *outcomes* and evidence references entered by staff; it does not email previous employers. Candidate contact details are masked for staff without `profile:read:any`. No external API surface exists. |
+| Working assumption | **No outbound contact is implemented.** The system records verification *outcomes* and evidence references entered by staff; it does not email previous employers. Candidate contact details are masked for staff without `profile:read:any`. The only external API surface is the COSMO HR integration (`11-cosmo-integration.md`), off by default (`COSMO_INTEGRATION_ENABLED`): COSMO receives IDs, status, score, threshold, decision, critical-flag check names and the candidate's name, email and mobile, never documents or check remarks. |
 | Location | — |
 
 ---

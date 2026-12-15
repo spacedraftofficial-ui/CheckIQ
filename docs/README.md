@@ -5,7 +5,8 @@ technical interview round.
 
 **Scope boundary.** CheckIQ is a BGV workflow system. It is *not* an HRMS, ATS,
 recruitment portal, payroll, attendance, onboarding, or employee management system.
-COSMO HRMS integration is explicitly a future phase and is not built in the MVP.
+The COSMO HR integration (two-way case sync with signed webhooks) is built but
+switched off by default; see [11-cosmo-integration.md](./11-cosmo-integration.md).
 
 ## Documentation index
 
@@ -22,6 +23,7 @@ COSMO HRMS integration is explicitly a future phase and is not built in the MVP.
 | 09 | [UI Flows](./09-ui-flows.md) | Candidate and operations screen flows and states |
 | 10 | [Deployment & Operations](./10-deployment-operations.md) | Environments, migrations, backups, runbooks |
 | 11 | [Accounts & Credentials](./11-local-accounts.md) | Local sign-in details, role capabilities, creating accounts |
+| 11 | [COSMO HR Integration](./11-cosmo-integration.md) | The contract with COSMO: service keys, endpoints, webhook events, signatures, statuses |
 
 ## Repository layout
 

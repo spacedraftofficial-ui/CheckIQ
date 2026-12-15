@@ -21,6 +21,8 @@ declare global {
   namespace Express {
     interface Request {
       principal?: Principal;
+      /** Set by the integration key middleware on `/api/integrations/v1/*`. */
+      integrationClient?: { id: string; name: string };
       requestId: string;
       ipAddress?: string;
       userAgent?: string;

@@ -8,3 +8,4 @@ export * from "./scoring.js";
 export * from "./review.js";
 export * from "./notifications.js";
 export * from "./audit.js";
+export * from "./integration.js";

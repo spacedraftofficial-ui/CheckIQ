@@ -94,6 +94,17 @@ const envSchema = z.object({
   SEED_ADMIN_RESET_PASSWORD: booleanFromString.default(false),
   SEED_ADMIN_NAME: z.string().default("System Administrator"),
   EMAIL_VERIFICATION_TTL_MINUTES: z.coerce.number().int().min(1).max(1440).default(1440),
+
+  // ---- COSMO HR integration (docs/11-cosmo-integration.md). Off by default. ----
+  COSMO_INTEGRATION_ENABLED: booleanFromString.default(false),
+  /** Public address of this site, used in invite and report links. Falls back to the request's host. */
+  PUBLIC_APP_URL: z.string().optional(),
+  /** Requests per minute allowed for each integration client. */
+  INTEGRATION_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
+  /** How often the webhook delivery worker looks for due events. */
+  INTEGRATION_WORKER_INTERVAL_SECONDS: z.coerce.number().int().min(1).max(3600).default(15),
+  /** How long a candidate's set-password link stays valid. */
+  INTEGRATION_INVITE_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(168),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

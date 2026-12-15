@@ -25,6 +25,8 @@ import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 import { AdminConfigPage } from "./pages/admin/AdminConfigPage";
 import { AdminPackagesPage } from "./pages/admin/AdminPackagesPage";
 import { UserDetailPage } from "./pages/admin/UserDetailPage";
+import { AdminIntegrationsPage } from "./pages/admin/AdminIntegrationsPage";
+import { AcceptInvitePage } from "./pages/AcceptInvitePage";
 
 function FullPageSpinner() {
   return (
@@ -110,6 +112,14 @@ export function App() {
         }
       />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route
+        path="/accept-invite"
+        element={
+          <RequireAnonymous>
+            <AcceptInvitePage />
+          </RequireAnonymous>
+        }
+      />
       <Route
         path="/change-password"
         element={
@@ -246,6 +256,14 @@ export function App() {
           element={
             <RequireAuth roles={["ADMINISTRATOR", "SUPER_ADMINISTRATOR"]}>
               <AdminConfigPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin/integrations"
+          element={
+            <RequireAuth roles={["SUPER_ADMINISTRATOR"]}>
+              <AdminIntegrationsPage />
             </RequireAuth>
           }
         />

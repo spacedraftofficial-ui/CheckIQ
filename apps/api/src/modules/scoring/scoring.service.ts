@@ -7,6 +7,7 @@ import { recordAudit } from "../../services/audit.service.js";
 import { queueNotification } from "../../services/notification.service.js";
 import { transitionCase } from "../../services/case.service.js";
 import type { Db, Tx } from "../../db/types.js";
+import { emitCaseEvent } from "../integrations/events.js";
 
 /**
  * Scoring service.
@@ -302,6 +303,8 @@ export async function generateScore(
         updatedAt: now,
       })
       .where(eq(schema.bgvCases.id, caseId));
+
+    await emitCaseEvent(tx, caseId, "case.score_generated");
 
     if (caseRow.status === "VERIFICATION_COMPLETED" || caseRow.status === "BGV_REVIEW_REQUIRED") {
       await transitionCase(tx, {

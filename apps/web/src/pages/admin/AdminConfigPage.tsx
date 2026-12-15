@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, ChevronDown, Save, Settings, SlidersHorizontal, Gauge, LogIn, Send, ShieldCheck, LifeBuoy, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Save, Settings, SlidersHorizontal, Gauge, LogIn, Send, ShieldCheck, LifeBuoy, Link2, type LucideIcon } from "lucide-react";
+import { Link } from "react-router-dom";
 import { ApiError, request } from "../../lib/api";
+import { useAuth } from "../../lib/auth-context";
 import { ErrorState, LoadingBlock } from "../../components/States";
 import { IconChip, PageHero, SectionHeading, type Accent } from "../../components/StaffUI";
 
@@ -142,6 +144,8 @@ const SECTIONS: { title: string; description: string; settings: SettingInfo[]; a
 
 export function AdminConfigPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const isSuperAdmin = Boolean(user?.roles.includes("SUPER_ADMINISTRATOR"));
 
   const config = useQuery({
     queryKey: ["admin", "config"],
@@ -190,6 +194,22 @@ export function AdminConfigPage() {
         title="Settings"
         description="Changes take effect within a minute. Every change is recorded in the audit trail with your name."
       />
+
+      {isSuperAdmin ? (
+        <Link
+          to="/admin/integrations"
+          className="card flex items-center justify-between gap-3 p-5 transition hover:ring-2 hover:ring-blue-200 sm:p-6"
+        >
+          <span className="flex items-start gap-3">
+            <IconChip icon={Link2} accent="violet" size="sm" />
+            <span>
+              <span className="block text-base font-semibold text-ink-900">COSMO HR integration</span>
+              <span className="block text-sm text-ink-500">Integration keys, the webhook and failed event deliveries.</span>
+            </span>
+          </span>
+          <ChevronDown className="h-5 w-5 shrink-0 -rotate-90 text-ink-400" aria-hidden="true" />
+        </Link>
+      ) : null}
 
       {SECTIONS.map((section) => {
         const settings = section.settings.filter((setting) => byKey.has(setting.key));

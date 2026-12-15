@@ -11,7 +11,7 @@ never forced through `BGV_INVITED` or `REGISTRATION_PENDING`.
 | Status | Meaning |
 |--------|---------|
 | `DRAFT` | Case created but not yet visible to the candidate |
-| `BGV_INVITED` | Reserved for a future invitation workflow. Not used in the MVP |
+| `BGV_INVITED` | A candidate created through the COSMO integration who has not set a password yet (see `11-cosmo-integration.md`). Not used by open signup |
 | `REGISTRATION_PENDING` | Reserved for a future invitation workflow. Not used in the MVP |
 | `DOCUMENT_UPLOAD_IN_PROGRESS` | Candidate is completing profile, consent and documents |
 | `SUBMITTED` | Candidate submitted; verification not yet started |
@@ -51,6 +51,14 @@ The backend owns this table. A transition not listed here is rejected with
 | `BGV_APPROVED` | `CLOSED` | BGV Reviewer / HR / Admin | Outcome recorded and notifications dispatched |
 | `ELIGIBLE_FOR_FINAL_INTERVIEW` | `CLOSED` | BGV Reviewer / HR / Admin | — |
 | `BELOW_BGV_ELIGIBILITY_THRESHOLD` | `CLOSED` | BGV Reviewer / HR / Admin | — |
+| `BGV_INVITED` | `DOCUMENT_UPLOAD_IN_PROGRESS` | system | The invited candidate set a password from their invitation link |
+| any status except `CLOSED` | `CLOSED` | `INTEGRATION` (COSMO HR) | COSMO reports the candidate rejected or withdrawn (`POST /api/integrations/v1/cases/:caseId/close`). No user role holds `INTEGRATION`, so this never appears as a staff action. Only while `COSMO_INTEGRATION_ENABLED` is on |
+
+A case created through COSMO starts in `BGV_INVITED` when the candidate is new
+(or invited earlier and never activated), otherwise in
+`DOCUMENT_UPLOAD_IN_PROGRESS`. Every transition, while the COSMO integration is
+on, also writes a webhook event to the outbox in the same transaction
+(`11-cosmo-integration.md` §6).
 
 ### Illegal transitions (examples)
 

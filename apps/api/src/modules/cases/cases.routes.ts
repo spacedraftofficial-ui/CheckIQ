@@ -9,7 +9,12 @@ import { validate } from "../../middleware/validate.js";
 import { conflict, forbidden, validationError } from "../../lib/errors.js";
 import { newId } from "../../lib/ids.js";
 import { recordAudit } from "../../services/audit.service.js";
-import { affectedRows, createCaseForProfile, resolveDefaultPackageId } from "../../services/case.service.js";
+import {
+  affectedRows,
+  createCaseForProfile,
+  OPEN_CASE_STATUSES,
+  resolveDefaultPackageId,
+} from "../../services/case.service.js";
 import { caseScopePredicate, resolveCase } from "../../services/access.service.js";
 import { documentProgress, evaluateReadiness } from "../../services/readiness.service.js";
 import { evaluateProfileFields } from "../candidates/profile.service.js";
@@ -249,16 +254,7 @@ casesRouter.post(
         and(
           eq(schema.bgvCases.profileId, profile.id),
           eq(schema.bgvCases.packageId, packageId),
-          inArray(schema.bgvCases.status, [
-            "DRAFT",
-            "DOCUMENT_UPLOAD_IN_PROGRESS",
-            "SUBMITTED",
-            "VERIFICATION_IN_PROGRESS",
-            "CLARIFICATION_REQUIRED",
-            "VERIFICATION_COMPLETED",
-            "BGV_SCORE_GENERATED",
-            "BGV_REVIEW_REQUIRED",
-          ]),
+          inArray(schema.bgvCases.status, OPEN_CASE_STATUSES),
         ),
       )
       .limit(1);

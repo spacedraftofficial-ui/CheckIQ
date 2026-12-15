@@ -218,7 +218,7 @@ data beyond its stated purpose.
 
 | Phase | Item |
 |-------|------|
-| F1 | COSMO HRMS integration (candidate master sync, status push-back) |
+| F1 | COSMO HRMS integration (candidate master sync, status push-back) — **built**, off by default: see `11-cosmo-integration.md` |
 | F2 | OTP / invitation-based candidate registration |
 | F3 | SMS and additional notification channels |
 | F4 | PDF report export with digital signature |

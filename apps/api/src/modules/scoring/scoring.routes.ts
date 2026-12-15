@@ -10,6 +10,7 @@ import { newId } from "../../lib/ids.js";
 import { recordAudit } from "../../services/audit.service.js";
 import { resolveCase } from "../../services/access.service.js";
 import { getCurrentScore, generateScore, listScoreHistory, toHundredths } from "./scoring.service.js";
+import { emitCaseEvent } from "../integrations/events.js";
 
 export const scoringRouter = Router();
 
@@ -132,6 +133,8 @@ scoringRouter.post(
           updatedAt: now,
         })
         .where(eq(schema.bgvCases.id, caseRow.id));
+
+      await emitCaseEvent(tx, caseRow.id, "case.score_generated");
 
       await recordAudit(
         {

@@ -386,6 +386,27 @@ never available to a candidate.
 | `PUT` | `/api/admin/notification-templates/:event/:channel` | `notification:manage` | Upsert a template. |
 | `GET` | `/api/admin/audit` | `audit:read` | Read the audit trail. There is no write, update or delete route. |
 
+## 9a. COSMO HR integration
+
+Service-key API under `/api/integrations/v1/*` (separate from user tokens),
+the Super Administrator settings under `/api/admin/integrations/*`, the
+candidate's `POST /api/auth/accept-invite`, and the signed webhook events are
+specified in [`11-cosmo-integration.md`](./11-cosmo-integration.md). Off unless
+`COSMO_INTEGRATION_ENABLED` is set.
+
+| Method | Path | Access | Description |
+|--------|------|--------|-------------|
+| `GET` | `/api/admin/integrations` | `role:manage` | Settings and integration clients |
+| `POST` | `/api/admin/integrations/clients` | `role:manage` | Create a client; returns the key once |
+| `POST` | `/api/admin/integrations/clients/:id/rotate` | `role:manage` | New key (returned once); the old key stops |
+| `POST` | `/api/admin/integrations/clients/:id/revoke` | `role:manage` | Revoke a key |
+| `PUT` | `/api/admin/integrations/settings` | `role:manage` | `{ webhookUrl }` |
+| `POST` | `/api/admin/integrations/settings/rotate-secret` | `role:manage` | New signing secret (returned once); the old one becomes the previous secret |
+| `POST` | `/api/admin/integrations/settings/clear-previous-secret` | `role:manage` | Retire the previous secret |
+| `GET` | `/api/admin/integrations/events?status=DEAD\|PENDING\|DELIVERED` | `role:manage` | Outbox events, paged |
+| `POST` | `/api/admin/integrations/events/:id/resend` | `role:manage` | Re-queue a failed event |
+| `POST` | `/api/auth/accept-invite` | Public (rate limited) | `{ token, password, confirmPassword }` from the invitation link |
+
 ## 10. Notification events
 
 The notification service is triggered by the business events below. Each event

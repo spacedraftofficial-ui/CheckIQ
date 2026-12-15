@@ -18,6 +18,8 @@ import { reportRouter } from "./modules/reports/report.routes.js";
 import { reviewRouter } from "./modules/reviews/review.routes.js";
 import { scoringRouter } from "./modules/scoring/scoring.routes.js";
 import { verificationRouter } from "./modules/verification/verification.routes.js";
+import { integrationsAdminRouter } from "./modules/integrations/admin.routes.js";
+import { integrationsV1Router } from "./modules/integrations/v1.routes.js";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
@@ -96,6 +98,9 @@ export function createApp(): Express {
   });
 
   app.use("/api/auth", authRouter);
+  // Service-key API for COSMO HR. Mounted before the user-token routers: it has
+  // its own key authentication and never accepts a user's access token.
+  app.use("/api/integrations/v1", integrationsV1Router);
   app.use("/api", authenticate, candidateRouter);
   app.use("/api", authenticate, documentsRouter);
   app.use("/api", authenticate, casesRouter);
@@ -105,6 +110,7 @@ export function createApp(): Express {
   app.use("/api", authenticate, reportRouter);
   app.use("/api", authenticate, notificationsRouter);
   app.use("/api", authenticate, adminRouter);
+  app.use("/api", authenticate, integrationsAdminRouter);
 
   // Serve the frontend SPA in production. The frontend dist is built into
   // apps/web/dist; when the API is built (dist/), it sits one level up.

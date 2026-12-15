@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import {
+  acceptInviteSchema,
   changePasswordRequestSchema,
   forgotPasswordRequestSchema,
   loginRequestSchema,
@@ -21,6 +22,7 @@ import {
   verifyPasswordResetOtp,
 } from "./password-reset.service.js";
 import { verifyEmailOtp, resendVerificationEmail } from "./email-verification.service.js";
+import { acceptInvite } from "../integrations/invite.service.js";
 
 export const authRouter = Router();
 
@@ -201,5 +203,27 @@ authRouter.post(
     const { userId } = await verifyPasswordResetOtp(req.body.email, req.body.code);
     await resetPassword(userId, req.body.newPassword, requestContext(req));
     res.status(200).json({ data: { reset: true } });
+  },
+);
+
+/**
+ * POST /api/auth/accept-invite
+ *
+ * A candidate invited through COSMO sets their password with the one-time link
+ * from their invitation email. This verifies the email address and opens the
+ * invited case for document upload. The candidate then signs in as usual.
+ */
+authRouter.post(
+  "/accept-invite",
+  authRateLimit,
+  validate({ body: acceptInviteSchema }),
+  async (req, res) => {
+    const result = await acceptInvite(
+      req.body.token,
+      req.body.password,
+      req.body.confirmPassword,
+      requestContext(req),
+    );
+    res.status(200).json({ data: { accepted: true, email: result.email, candidateId: result.candidateId } });
   },
 );

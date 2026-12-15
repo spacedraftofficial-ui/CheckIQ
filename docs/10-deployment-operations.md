@@ -175,6 +175,7 @@ can be triggered by cron, a queue worker, or an operator:
 | Job | Function | Purpose |
 |-----|----------|---------|
 | Retry failed notifications | `retryFailedNotifications()` in `notification.service.ts` | Re-attempts failed email deliveries. |
+| COSMO webhook delivery | `startIntegrationWorker()` in `modules/integrations/delivery.ts` | **Runs in-process** every `INTEGRATION_WORKER_INTERVAL_SECONDS` when `COSMO_INTEGRATION_ENABLED` is on. Sends due outbox events, retries at 1m/5m/15m/1h/6h, then dead-letters (resend from Settings → COSMO HR integration). Safe with one instance; rows are claimed, so a second instance cannot double-send. |
 | Purge expired sessions | *Not implemented* | `auth_sessions` rows older than the refresh-token lifetime can be deleted. Deliberately not automated while retention policy is unconfirmed (D-03). |
 
 ## 9. Health checks

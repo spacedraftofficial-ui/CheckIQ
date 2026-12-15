@@ -171,6 +171,27 @@ export const CASE_TRANSITIONS: Record<CaseStatus, TransitionRule[]> = {
   CLOSED: [],
 };
 
+/**
+ * COSMO HR may close a case at any open stage when the candidate is rejected
+ * or withdraws (`POST /api/integrations/v1/cases/:caseId/close`). The actor is
+ * `INTEGRATION`, which no user holds, so these rules never appear as staff
+ * actions and staff permissions are unchanged.
+ */
+export const INTEGRATION_ACTOR = "INTEGRATION";
+for (const [from, rules] of Object.entries(CASE_TRANSITIONS) as [CaseStatus, TransitionRule[]][]) {
+  if (from === "CLOSED") continue;
+  const existing = rules.find((rule) => rule.to === "CLOSED");
+  if (existing) {
+    existing.actors.push(INTEGRATION_ACTOR);
+  } else {
+    rules.push({
+      to: "CLOSED",
+      actors: [INTEGRATION_ACTOR],
+      requires: "COSMO HR closed the case because the candidate was rejected or withdrew",
+    });
+  }
+}
+
 /** Statuses a candidate is allowed to observe, with the wording shown to them. */
 export const CANDIDATE_VISIBLE_STATUSES: Record<CaseStatus, string> = {
   DRAFT: "Registration",
